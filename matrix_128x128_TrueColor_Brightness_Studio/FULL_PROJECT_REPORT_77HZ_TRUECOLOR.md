@@ -1,13 +1,20 @@
 # Engineering Report: 77 Hz Turbo Breakthrough ➔ Final v3.1 72.16 Hz Pure-Glow & Android Studio
 # Полный отчёт: Разгон до 77 Гц ➔ Финальная версия v3.1 (72.16 Гц Pure-Glow, AP+STA и Android)
 
-> **🇬🇧 English Summary (v3.1 Final Release Note):**  
-> This document preserves the complete physical investigation of **Depuwei DP3356** (`REG04 = 0x04FF`, `REG06 = 0x0640` GCLK ×1, `REG08 = 0x08FF` 200%, `REG11 = 0x1180`) that unlocked full optical brightness and eliminated flicker.  
-> In the **final production firmware (`v3.1`)**, the display engine was upgraded from 8-bit `LCD_CAM` (RGB only) to **16-bit `LCD_CAM` + Ping-Pong GDMA (`20.00 MHz` PCLK)** driving RGB (`bits 0..5`) plus `LAT`, `OE`, `DCK`, and `DIN` (`bits 6..9`) in hardware, defaulting to **72.16 Hz Pure-Glow 1:1 (`P=8`, `dwell=520`)** with **Boost mode (`0x07`)**, **AP+STA home Wi-Fi provisioning** (60 s AP auto-off), LittleFS `/boot_rgb888.bin` persistence, and the native **Matrix Studio v1.7.6 Android app**.
->
-> **🇷🇺 Примечание к финальной версии (v3.1):**  
-> Данный отчёт фиксирует ключевое исследование физики чипа **Depuwei DP3356** (`REG04 = 0x04FF`, `REG06 = 0x0640` GCLK ×1, `REG08 = 0x08FF` 200%, `REG11 = 0x1180`), позволившее получить максимальную яркость и убрать мерцание.  
-> В **финальной прошивке (`v3.1`)** конвейер переведён на **16-битный `LCD_CAM` + Ping-Pong GDMA (`20.00 МГц`)** с аппаратным формированием `RGB + LAT + OE + DCK + DIN`, режимом по умолчанию **72.16 Гц Pure-Glow 1:1 (`P=8`, `dwell=520`)**, поддержкой **Boost (`0x07`)**, подключением к домашней сети **AP+STA** (автоотключение AP через 60 с), сохранением `/boot_rgb888.bin` в LittleFS и нативным Android-приложением **Matrix Studio v1.7.6**.
+> **Русский & English**  
+> Данный отчёт фиксирует ключевое исследование физики чипа **Depuwei DP3356** (`REG04 = 0x04FF`, `REG06 = 0x0640` GCLK ×1, `REG08 = 0x08FF` 200%, `REG11 = 0x1180`), позволившее получить максимальную яркость и убрать мерцание, а также итоги финальной production-версии **v3.1**.  
+> This report documents the physical investigation of **Depuwei DP3356** (`REG04 = 0x04FF`, `REG06 = 0x0640` GCLK ×1, `REG08 = 0x08FF` 200%, `REG11 = 0x1180`) that unlocked maximum brightness and eliminated flicker, together with the final **v3.1** production release.
+
+## 🌐 Выбор языка / Language Navigation
+* [🇷🇺 **Русская версия**](#-русская-версия)
+* [🇬🇧 **English Version**](#-english-version)
+
+---
+
+# 🇷🇺 Русская версия
+
+> **Примечание к финальной версии (v3.1):**  
+> В финальной прошивке (`v3.1`) конвейер переведён с 8-битного `LCD_CAM` на **16-битный `LCD_CAM` + Ping-Pong GDMA (`20.00 МГц`)** с аппаратным формированием `RGB + LAT + OE + DCK + DIN`, режимом по умолчанию **72.16 Гц Pure-Glow 1:1 (`P=8`, `dwell=520`)**, поддержкой **Boost (`0x07`)**, подключением к домашней сети **AP+STA** (автоотключение AP через 60 с), сохранением `/boot_rgb888.bin` в LittleFS и нативным Android-приложением **Matrix Studio v1.7.6**.
 
 **Дата исследования:** 1 ноября 2026 г. · **Финальный релиз:** декабрь 2026 г.  
 **Проект:** Двухпанельная LED-матрица Qiangli Q2.5 Pro ($128 \times 128$, 1/32 scan)  
@@ -19,33 +26,27 @@
 
 ## 1. Главные достижения проекта
 
-1. **Монолитная кадровая частота 77 Гц (77.00 FPS):**
+1. **Прорыв по кадровой частоте (77 Гц Turbo ➔ 72.16 Гц Pure-Glow 1:1):**
    * Тактовая частота шины данных поднята с 10 МГц до **20.00 МГц** (`PLL160M / 8`).
-   * Буфер свечения PMOS-строк оптимизирован под **`DWELL_BYTES = 4000`** ($200.0\ \mu\text{s}$).
-   * **Эффект:** Полное исчезновение любого мерцания боковым зрением. Экран воспринимается глазом абсолютно стабильно, как качественная IPS/OLED панель.
+   * В финале v3.1 добавлен 16-битный конвейер `LCD_CAM + Ping-Pong GDMA` с режимом **Pure-Glow 1:1 (`P=8`, `dwell=520`, 72.16 Гц)** со строгой блокировкой 1:1 `OE` и `DP32020A` — мерцание полностью отсутствует и для глаза, и для камеры.
 
-2. **Прорыв по физической яркости (Решение уравнения Кими `4 + 6`):**
-   * Раскрыт и решен физический парадокс драйвера DP3356: найдена выигрышная связка регистров:
+2. **Прорыв по физической яркости (Решение уравнения `REG04 + REG06`):**
+   * Раскрыт и решён физический парадокс драйвера DP3356:
      * **`REG04 = 0x04FF`** (вместо `0x047F`) — аппаратное удвоение окна активного ШИМ со 127 до 255 тактов.
      * **`REG06 = 0x0640`** (вместо `0x0642`) — переключение внутреннего умножителя тактов GCLK в режим $\times 1$ (вместо $\times 3$).
-   * **Физический результат:** Пачка импульсов S-PWM больше не «схлопывается» за 100 мкс, а равномерно заполняет всё разбланкированное окно строки ($200\ \mu\text{s}$), обеспечивая максимально возможную отдачу фотонов.
+   * **Физический результат:** Пачка импульсов S-PWM больше не «схлопывается» раньше времени, а равномерно заполняет всё разбланкированное окно строки, обеспечивая максимальную световую отдачу.
 
-3. **☀️ Аппаратная регулировка яркости экрана в Веб-приложении:**
-   * В верхнюю панель управления встроен глобальный мастер-слайдер: **«Яркость экрана (77 Гц)» от 5% до 100%**.
-   * При перемещении ползунка веб-интерфейс в реальном времени отсылает на ESP32 бинарный пакет `0x06`.
-   * Контроллер на лету пересчитывает 14-битную таблицу гамма-кривой и обновляет буфер кадра — **матрица плавно затухает или разгорается прямо под пальцем** без перезагрузки изображения!
-   * Уровень яркости сохраняется в Flash-память LittleFS (`/boot_bright.txt`) и автоматически применяется при включении матрицы.
+3. **☀️ Аппаратная регулировка яркости и Boost (Web Studio + Android):**
+   * Глобальный слайдер **«Яркость экрана» (5%–100%)** (`0x06`) на лету пересчитывает 14-битную таблицу **Gamma 2.4** и перестраивает `grayFrame` без перезагрузки изображения.
+   * Поддержка режима **Boost** (`0x07`) и сохранения состояния в LittleFS (`/boot_rgb888.bin`, `/boot_bright.txt`, `/boot_mode.txt`).
 
-4. **24-битная TrueColor Web Studio:**
-   * Передача полноцветных несжатых кадров RGB888 (пакет `0x05`, 49 155 байт).
-   * 16.7 миллионов цветов благодаря 14-битному аппаратному S-PWM ($16\,384$ градации на канал).
-   * Полноценная обработка изображения в браузере: Яркость, Контрастность, Гамма/Полутона ($0.40 - 2.60$), Насыщенность, Резкость (Unsharp Mask $3 \times 3$), Точка чёрного и Баланс белого.
+4. **24-битная TrueColor Studio (Web + Android v1.7.6):**
+   * Передача полноцветных несжатых кадров RGB888 (пакет `0x05`, 49 155 байт) с 14-битным аппаратным S-PWM ($16\,384$ градации на канал).
+   * Полная обработка изображений в браузере и нативном Android-приложении **Matrix Studio v1.7.6**.
 
 ---
 
-## 2. Хронология исследований и разбор гипотез Кими
-
-Отчёт Кими (`BRIGHTNESS_AGENT_REPORT.md`) ставил под сомнение утверждение, что матрица упёрлась в физический потолок, и предлагал серию тестов T0–T7. Ниже приведены результаты их практической проверки:
+## 2. Хронология исследований и проверка гипотез
 
 ```mermaid
 flowchart TD
@@ -53,110 +54,158 @@ flowchart TD
     DWELL_FAIL --> T3_T4["T3/T4: Разгон DCLK до 20 МГц (77 FPS)<br/>Мерцание исчезло, НО яркость та же!<br/>GCLK удвоился, пачка сжалась в 2 раза!"]
     T3_T4 --> T2["T2: Тест токового REG08<br/>[m] 0x3F (25%) -> упала в 4 раза!<br/>[b] 0xBF (100%) vs [f] 0xFF (200%)<br/>Ток доказанно на максимуме!"]
     T2 --> T5["T5: Прорыв REG04 + REG06<br/>[4] REG04 = 0x04FF (Длина ШИМ x2)<br/>[6] REG06 = 0x0640 (GCLK x1)<br/>Пачка растянута на всю строку!"]
-    T5 --> WIN["ФИНАЛ: 77 Гц + МАКС. ЯРКОСТЬ<br/>+ Слайдер яркости в Web Studio"]
+    T5 --> WIN["ФИНАЛ v3.1: 16-бит LCD_CAM + Ping-Pong GDMA<br/>72.16 Гц Pure-Glow + AP+STA + Android v1.7.6"]
 ```
 
-### Эксперимент 1: Простое удлинение Dwell (2124 $\to$ 3800 B при 10 МГц)
-* **Результат:** Яркость не изменилась, частота упала с 50 до 39.9 FPS, появилось мерцание.
-* **Причина:** Чип DP3356 генерирует фиксированную пачку из 14-битных квантов ШИМ. На стандартном множителе PLL она заканчивается за $\sim 190\dots 200\ \mu\text{s}$. Дальнейшее удержание PMOS-ключей открытыми держит пустую паузу.
-
-### Эксперимент 2: Тест частот 15 МГц (64 FPS) и 20 МГц (77 FPS)
-* **Результат:** На 20 МГц мерцание боковым зрением полностью исчезло (монолитная картинка 77 FPS). Однако визуальная яркость не увеличилась!
-* **Причина:** Внутренний генератор ШИМ чипа ($GCLK$) жестко тактируется от внешней шины:
-  $$F_{GCLK} = F_{DCLK} \times (\text{REG06}[2:0] + 1)$$
-  При подъеме DCLK с 10 до 20 МГц внутренний генератор ШИМ побежал в 2 раза быстрее. Вспышка сократилась с $200\ \mu\text{s}$ до $100\ \mu\text{s}$. Число вспышек в секунду выросло в 1.54 раза, но их длина сократилась ровно пропорционально — суммарная отдача фотонов осталась постоянной.
-
-### Эксперимент 3: Тест токового ЦАП `REG08` (Тест T2)
-Для доказательства доставки регистров было реализовано динамическое переключение:
-* **Команда `m` (`REG08 = 0x083F`, 25% тока):** Матрица мгновенно и заметно потускнела в 4 раза!
-* **Команда `b` (`REG08 = 0x08BF`, 100% номинал) и `f` (`REG08 = 0x08FF`, 200% форсаж):** Яркость высокая, между `b` и `f` разница минимальна из-за насыщения токового зеркала относительно резистора $R_{EXT}$ и логарифмического зрения глаза.
-* **Вывод:** Протокол записи регистров работает идеально. Токовый ЦАП кремния уже стоял на пределе $255/255$.
-
-### Эксперимент 4: Настройка длительности ШИМ `REG04` и делителя `REG06` (Тест T5)
-Пользователь протестировал одиночные и парные регистры:
-* **Команда `4` (`REG04 = 0x04FF`):** Увеличила лимит длительности ШИМ со 127 до 255.
-* **Команда `6` (`REG06 = 0x0640`):** Перевела множитель GCLK в $\times 1$ (в 3 раза медленнее), растянув квант ШИМ во времени.
-* **Результат:** Комбинация `4 + 6` дала **максимальную визуальную яркость**! Пачка импульсов заполнила всё временное окно строки при частоте 77 Гц.
+### Ключевые эксперименты:
+* **Удлинение Dwell без изменения GCLK:** Сверх $\sim 200\ \mu\text{s}$ строка остаётся открытой впустую — S-PWM уже завершился.
+* **Разгон DCLK с 10 до 20 МГц:** По формуле $F_{GCLK} = F_{DCLK} \times (\text{REG06}[2:0] + 1)$ ускорился и внутренний ШИМ, поэтому яркость без правки `REG06` не росла.
+* **Токовый ЦАП `REG08`:** Тест `0x083F` (25%) vs `0x08BF` (100%) vs `0x08FF` (200%) доказал, что запись регистров работает и ток уже был на максимуме.
+* **Прорыв `REG04 = 0x04FF` + `REG06 = 0x0640`:** Удвоение окна ШИМ и делитель GCLK $\times 1$ дали максимальную оптическую яркость.
 
 ---
 
 ## 3. Физический профиль регистров DP3356 в финальной прошивке
 
 ```cpp
-static const uint16_t DP3356_CONFIG_REGS[13] = {
-    0x021F, // Reg 0x02: 32 линии сканирования (31 + 1 = 32)
-    0x033F, // Reg 0x03: Group Number G_NUM = 63
-    0x04FF, // Reg 0x04: МАКСИМАЛЬНАЯ ДЛИТЕЛЬНОСТЬ ШИМ (255 вместо 127) -> МАКС. ЯРКОСТЬ!
-    0x0504, // Reg 0x05: Авто-калибровка утечек (подавление паразитной засветки)
-    0x0640, // Reg 0x06: МНОЖИТЕЛЬ GCLK x1 (вместо x3) -> ШИМ пачка растянута на всё окно!
-    0x0700, // Reg 0x07: Регенерация каналов
-    0x08FF, // Reg 0x08: МАКСИМАЛЬНЫЙ ТОКОВЫЙ ЦАП 200% (255 / 255)
-    0x0960, // Reg 0x09: Скорость открывания ключей затворов
-    0x0ABE, // Reg 0x0A: Подавление шлейфов (Ghost cancellation)
-    0x0B8B, // Reg 0x0B: Knee Voltage & фильтрация перекрёстных помех
-    0x0CD8, // Reg 0x0C: High-Current Multiplier
-    0x0D12, // Reg 0x0D: Аппаратная фильтрация помех шины
-    0x1180  // Reg 0x11: High-Efficiency S-PWM Boost (Бит 7 = 1)
+static uint16_t s_active_regs[13] = {
+    0x021F, // REG02: 32 линии сканирования (31 + 1 = 32)
+    0x033F, // REG03: Group Number G_NUM = 63 (64 группы S-PWM)
+    0x04FF, // REG04: МАКСИМАЛЬНАЯ ДЛИТЕЛЬНОСТЬ ШИМ (255 вместо 127) -> МАКС. ЯРКОСТЬ!
+    0x0504, // REG05: Авто-калибровка утечек (подавление паразитной засветки)
+    0x0640, // REG06: МНОЖИТЕЛЬ GCLK x1 (вместо x3) -> ШИМ-пачка растянута на всё окно!
+    0x0700, // REG07: Баланс субпериодов / регенерация каналов
+    0x08FF, // REG08: МАКСИМАЛЬНЫЙ ТОКОВЫЙ ЦАП 200% (255 / 255)
+    0x0960, // REG09: Скорость открывания ключей затворов
+    0x0ABE, // REG0A: Подавление шлейфов (Ghost cancellation)
+    0x0B8B, // REG0B: Knee Voltage и фильтрация перекрёстных помех
+    0x0CD8, // REG0C: High-Current Multiplier
+    0x0D12, // REG0D: Аппаратная фильтрация помех шины
+    0x1180  // REG11: High-Efficiency S-PWM Boost (Бит 7 = 1)
 };
 ```
 
 ---
 
-## 4. Спецификация и расчёт таймингов 77 Гц
+## 4. Спецификация таймингов (76.85 Гц vs 72.16 Гц Pure-Glow 1:1)
 
-| Параметр | Значение | Описание |
-|---|---|---|
-| **Тактовый источник** | `PLL160M / 8` | Аппаратный тактовый генератор LCD_CAM |
-| **Частота DCLK** | **20.23 МГц** | Замерено аппаратным счётчиком PCNT на GPIO 41 |
-| **Время сдвига строки ($T_{shift}$)** | $4096 / 20\text{ МГц} = \mathbf{204.8\ \mu\text{s}}$ | 2 дескриптора GDMA по 2048 байт |
-| **Служебный суффикс ($T_{suffix}$)** | $32 / 20\text{ МГц} = \mathbf{1.6\ \mu\text{s}}$ | Импульсы OE для запуска S-PWM |
-| **Окно свечения PMOS ($T_{dwell}$)** | $4000 / 20\text{ МГц} = \mathbf{200.0\ \mu\text{s}}$ | Дескриптор с нулевыми байтами (LED включены) |
-| **Период одной строки ($T_{row}$)** | $204.8 + 1.6 + 200.0 = \mathbf{406.4\ \mu\text{s}}$ | Время полного цикла одной строки |
-| **Кадровая частота (FPS / Hz)** | $1 / (32 \times 406.4\ \mu\text{s}) = \mathbf{76.89\text{ FPS} \approx 77\text{ Гц}}$ | Стабильные 77 кадров в секунду |
-| **Коэффициент заполнения светом** | $200.0 / 406.4 = \mathbf{49.2\%}$ | Светодиоды светят почти половину всего времени |
+| Параметр | 77 Гц Turbo (`2`) | Pure-Glow 1:1 (`0`/`8`, по умолч.) | Описание |
+|---|---|---|---|
+| **Тактовый источник** | `PLL160M / 8` | `PLL160M / 8` | 20.00 МГц `LCD_PCLK` на `GPIO 41` |
+| **Режим шины** | 16-бит `LCD_CAM i80` | 16-бит `LCD_CAM i80` | RGB + `LAT`, `OE`, `DCK`, `DIN` |
+| **Сдвиг + проходы** | 1 проход (`dwell=4000`) | 1 Shift (`600`) + 7 Glow (`520`) | Строгая блокировка 1:1 `OE` и `DCK` |
+| **Кадровая частота** | **76.85 Гц** | **72.16 Гц** | Без мерцания на глаз и камеру |
 
 ---
 
-## 5. Архитектура программной и аппаратной яркости
+## 5. Протокол WebSocket (`/ws`) и HTTP
 
-```mermaid
-flowchart LR
-    subgraph Browser["Веб-интерфейс (web_ui_preview.html)"]
-        Slider["☀️ Слайдер 'Яркость экрана' (5% - 100%)"] --> WS_CMD["WebSocket пакет 0x06 [0x06, pct]"]
-        SlidersImg["Слайдеры картинки (Гамма, Резкость, Контраст)"] --> WS_RGB["Кадр RGB888 (пакет 0x05, 49 КБ)"]
-    end
+* **`0x01` (6 байт):** Одиночный пиксель `[0x01, x, y, r, g, b]`.
+* **`0x02` (16 387 байт):** Совместимый 1-битный кадр.
+* **`0x03` (2 байта):** Сохранение `/boot_rgb888.bin`, `/boot_mode.txt`, `/boot_bright.txt` в LittleFS (с паузой DMA).
+* **`0x05` (49 155 байт):** Полный кадр RGB888 ($3 + 128 \times 128 \times 3$).
+* **`0x06` (2 байта):** Яркость экрана `[0x06, 5..100]`.
+* **`0x07` (2 байта):** Переключение `BASE` / `BOOST` `[0x07, 0|1]`.
+* **HTTP AP+STA:** `GET /`, `GET /status`, `POST /wifi`, `POST /wifi/clear`.
 
-    subgraph ESP32["Прошивка ESP32-S3 (77 Гц Turbo)"]
-        WS_CMD --> BrightEngine["set_display_brightness(pct)"]
-        BrightEngine --> GammaTable["Пересчёт srgbToLinear14 с фактором яркости"]
-        GammaTable --> PSRAM["Ре-рендеринг сырого s_raw_rgb888 в 14-бит grayFrame"]
-        PSRAM --> LittleFS["Сохранение в /boot_bright.txt"]
-        WS_RGB --> PSRAM
-        PSRAM --> DMA["GDMA 20 МГц (s_shift_buf)"]
-        DMA --> MATRIX["LED Матрица Qiangli Q2.5 Pro (77 Гц)"]
-    end
-```
-
-### Протокол WebSocket:
-* **Тип `0x05` (49 155 байт):** Передача несжатого кадра RGB888 ($3 + 128 \times 128 \times 3$).
-* **Тип `0x06` (2 байта):** Установка аппаратной яркости экрана `[0x06, brightness_pct]`.
-* **Тип `0x03` (2 байта):** Сохранение текущего кадра и настроек в LittleFS Flash-память.
-* **Тип `0x01` (6 байт):** Интерактивное рисование одиночного пикселя `[0x01, x, y, r, g, b]`.
-
----
-
-## 6. Расположение файлов и ссылок
+## 6. Файлы проекта в репозитории
 
 | Файл / Папка | Назначение |
 |---|---|
-| [matrix_128x128_TrueColor_Brightness_Studio.ino](file:///c:/Users/Liga.inc/Desktop/esp_wibe/matrix_128x128_TrueColor_Brightness_Studio/matrix_128x128_TrueColor_Brightness_Studio.ino) | Исходный код финальной боевой прошивки (77 Гц, TrueColor, LittleFS) |
-| [web_ui_preview.html](file:///c:/Users/Liga.inc/Desktop/esp_wibe/matrix_128x128_TrueColor_Brightness_Studio/web_ui_preview.html) | Полный исходный код веб-интерфейса Studio со слайдером яркости |
-| [web_page_data.h](file:///c:/Users/Liga.inc/Desktop/esp_wibe/matrix_128x128_TrueColor_Brightness_Studio/web_page_data.h) | Авто-сгенерированный GZIP-массив веб-страницы для Flash-памяти ESP32 |
-| [web_ui_preview.html в Загрузках](file:///C:/Users/Liga.inc/Downloads/web_ui_preview.html) | Копия HTML-файла в папке «Загрузки» для прямого запуска в браузере |
-| [web_ui_preview_77Hz.html в Загрузках](file:///C:/Users/Liga.inc/Downloads/web_ui_preview_77Hz.html) | Именная резервная копия в папке «Загрузки» |
-| [TEST_ARCHIVE/55_DUAL_128X128_77HZ_TRUECOLOR_TURBO_STUDIO](file:///c:/Users/Liga.inc/Desktop/esp_wibe/TEST_ARCHIVE/55_DUAL_128X128_77HZ_TRUECOLOR_TURBO_STUDIO/) | Неизменяемый архив финальной эталонной сборки |
+| [matrix_128x128_TrueColor_Brightness_Studio.ino](matrix_128x128_TrueColor_Brightness_Studio.ino) | Финальная прошивка (16-бит LCD_CAM + Ping-Pong GDMA, AP+STA, LittleFS) |
+| [web_ui_preview.html](web_ui_preview.html) | Исходный код веб-интерфейса Web Studio |
+| [web_page_data.h](web_page_data.h) | Встроенный GZIP-массив веб-интерфейса |
+| [README.md](README.md) | Документация прошивки (RU/EN) |
+| [../android/README.md](../android/README.md) | Android-приложение Matrix Studio v1.7.6 (RU/EN) |
+| [../README.md](../README.md) | Главный обзор и инструкции по прошивке (RU/EN) |
 
-**Git Репозиторий:**
-* Ветка: **`main`**
-* Коммит: `fb8467f` — *"feat(studio): 77 Hz Turbo S-PWM, Max Brightness (REG04+REG06), and Live Screen Brightness Slider"*
-* URL: `https://github.com/Liga1231/esp32s3-qiangli-q2.5-dp3356-dp32020a.git`
+---
+---
+
+# 🇬🇧 English Version
+
+> **Final v3.1 Production Note:**  
+> In the final **v3.1** firmware, the display pipeline was upgraded to **16-bit `LCD_CAM` + Ping-Pong GDMA (`20.00 MHz`)** generating `RGB + LAT + OE + DCK + DIN` synchronously in hardware, defaulting to **72.16 Hz Pure-Glow 1:1 (`P=8`, `dwell=520`)**, with **Boost (`0x07`)**, **AP+STA home Wi-Fi provisioning** (60 s AP auto-off), LittleFS `/boot_rgb888.bin` persistence, and the native **Matrix Studio v1.7.6 Android app**.
+
+**Research Date:** November 1, 2026 · **Final Release:** December 2026  
+**Project:** Dual-panel Qiangli Q2.5 Pro ($128 \times 128$, 1/32 scan) LED Matrix  
+**Controller:** ESP32-S3 Super Mini (`ESP32-S3FH4R2`, 4MB DIO Flash, 2MB QSPI PSRAM)  
+**Driver Silicon:** 16 cascaded DP3356 chips per lane (14-bit S-PWM) + DP32020A row switches  
+**Repository:** `https://github.com/Liga1231/esp32s3-qiangli-q2.5-dp3356-dp32020a`
+
+---
+
+## 1. Key Engineering Breakthroughs
+
+1. **Flicker-Free Refresh Pipeline (77 Hz Turbo ➔ 72.16 Hz Pure-Glow 1:1):**
+   * Raised the shift bus clock from 10 MHz to **20.00 MHz** (`PLL160M / 8`).
+   * Upgraded in v3.1 to a 16-bit `LCD_CAM + Ping-Pong GDMA` engine running **Pure-Glow 1:1 (`P=8`, `dwell=520`, 72.16 Hz)** with strict 1:1 lock between `OE` and `DP32020A` row stepping — zero flicker to both the human eye and camera sensors.
+
+2. **Optical Brightness Breakthrough (`REG04 + REG06` Coupling Solution):**
+   * Solved the DP3356 PLL coupling paradox ($F_{GCLK} = F_{DCLK} \times (\text{REG06}[2:0] + 1)$):
+     * **`REG04 = 0x04FF`** (up from `0x047F`) — doubles the active S-PWM counter window from 127 to 255.
+     * **`REG06 = 0x0640`** (down from `0x0642`) — sets internal GCLK PLL multiplier to $\times 1$ instead of $\times 3$.
+   * **Result:** The S-PWM burst fills the entire active row window instead of terminating prematurely, yielding maximum optical output.
+
+3. **☀️ Hardware Screen Brightness & Boost (Web Studio + Android):**
+   * Global **Screen Brightness (5%–100%)** (`0x06`) dynamically recomputes the 14-bit **Gamma 2.4** LUT and re-renders `grayFrame` without re-uploading the image.
+   * Supports **Boost mode (`0x07`)** and LittleFS persistence (`/boot_rgb888.bin`, `/boot_bright.txt`, `/boot_mode.txt`).
+
+4. **24-Bit TrueColor Studio (Web + Android v1.7.6):**
+   * Uncompressed RGB888 frames (`0x05`, 49,155 bytes) mapped to 14-bit hardware S-PWM ($16,384$ levels/channel).
+
+---
+
+## 2. Production DP3356 Register Profile
+
+```cpp
+static uint16_t s_active_regs[13] = {
+    0x021F, // REG02: 32 scan lines (31 + 1 = 32)
+    0x033F, // REG03: Group Number G_NUM = 63 (64 S-PWM groups)
+    0x04FF, // REG04: MAX S-PWM WINDOW (255 instead of 127) -> PEAK BRIGHTNESS
+    0x0504, // REG05: Blanking / ghosting compensation
+    0x0640, // REG06: GCLK PLL MULTIPLIER x1 (instead of x3) -> Full window stretch
+    0x0700, // REG07: Sub-period balance
+    0x08FF, // REG08: MAX ANALOG CURRENT DAC 200% (255 / 255)
+    0x0960, // REG09: Constant-current gate slew control
+    0x0ABE, // REG0A: Ghost cancellation
+    0x0B8B, // REG0B: Knee voltage & crosstalk filtering
+    0x0CD8, // REG0C: High-current multiplier
+    0x0D12, // REG0D: Hardware bus EMI filter
+    0x1180  // REG11: High-Efficiency S-PWM Boost (Bit 7 = 1)
+};
+```
+
+---
+
+## 3. Timing Specification (76.85 Hz vs 72.16 Hz Pure-Glow 1:1)
+
+| Parameter | 77 Hz Turbo (`2`) | Pure-Glow 1:1 (`0`/`8`, default) | Notes |
+|---|---|---|---|
+| **Clock Source** | `PLL160M / 8` | `PLL160M / 8` | 20.00 MHz `LCD_PCLK` on `GPIO 41` |
+| **Bus Mode** | 16-bit `LCD_CAM i80` | 16-bit `LCD_CAM i80` | RGB + `LAT`, `OE`, `DCK`, `DIN` |
+| **Passes** | 1 pass (`dwell=4000`) | 1 Shift (`600`) + 7 Glow (`520`) | Strict 1:1 `OE`/`DCK` lock |
+| **Frame Rate** | **76.85 Hz** | **72.16 Hz** | Flicker-free for eye & camera |
+
+---
+
+## 4. WebSocket (`/ws`) & HTTP Control Protocol
+
+* **`0x01` (6 B):** Single live pixel `[0x01, x, y, r, g, b]`.
+* **`0x02` (16,387 B):** Legacy 1-bit frame.
+* **`0x03` (2 B):** Save `/boot_rgb888.bin`, `/boot_mode.txt`, `/boot_bright.txt` to LittleFS (with GDMA pause).
+* **`0x05` (49,155 B):** Full 24-bit RGB888 frame ($3 + 128 \times 128 \times 3$).
+* **`0x06` (2 B):** Hardware screen brightness `[0x06, 5..100]`.
+* **`0x07` (2 B):** Toggle `BASE` / `BOOST` `[0x07, 0|1]`.
+* **HTTP AP+STA:** `GET /`, `GET /status`, `POST /wifi`, `POST /wifi/clear`.
+
+## 5. Repository Files
+
+| File / Folder | Purpose |
+|---|---|
+| [matrix_128x128_TrueColor_Brightness_Studio.ino](matrix_128x128_TrueColor_Brightness_Studio.ino) | Final production firmware (16-bit LCD_CAM + Ping-Pong GDMA, AP+STA, LittleFS) |
+| [web_ui_preview.html](web_ui_preview.html) | Web Studio source UI |
+| [web_page_data.h](web_page_data.h) | Embedded gzip-compressed Web UI byte array |
+| [README.md](README.md) | Firmware documentation (RU/EN) |
+| [../android/README.md](../android/README.md) | Matrix Studio v1.7.6 Android app guide (RU/EN) |
+| [../README.md](../README.md) | Root project overview & flashing guide (RU/EN) |

@@ -122,29 +122,26 @@ If an engineer connects this panel to a standard library (`ESP32-HUB75-MatrixPan
 
 Before sending pixel frames, the ESP32-S3 must program the DP3356 configuration registers using a bit-banged SPI handshake over `DCLK (GPIO 41)` and `LE (GPIO 40)`.
 
-### Register Format & Bit Protocol:
-Each register write consists of **16 DCLK clock cycles**:
-- First 8 bits: Register Address (`0x00` to `0x0C`).
-- Second 8 bits: Register Data value.
-- Data is shifted MSB first.
-- **The Latch Strobe:** On the 16th clock of each register packet, `LE` must be held `HIGH` while `DCLK` is `HIGH`, then dropped `LOW`.
+### Register Format & Bit Protocol (matches `write_dp3356_reg()`):
+- Before each register write, `PIN_A (DCK)` is held `HIGH` (PMOS blanked), followed by a 3-clock `LE` pulse (`PRE_ACT`) and 14-clock `LE` pulse (`WR_CFG` unlock).
+- The 16-bit register word (`[15:8]` = address, `[7:0]` = value, MSB first) is clocked **16 times across all cascaded chips (`256` DCLK cycles)** simultaneously on `R1/G1/B1/R2/G2/B2`, with `LE` asserted `HIGH` on the **last 5 DCLK cycles (`i >= 251`)**.
 
-### Production Register Map for 77 Hz Turbo & Max Brightness:
+### Production Register Map (`s_active_regs[13]`):
 ```cpp
-const uint16_t DP3356_CONFIG_REGS[13] = {
-    0x0000,  // REG00: Global mode control / normal operation
-    0x0100,  // REG01: Internal channel phase delay (anti-EMI spread spectrum)
-    0x0200,  // REG02: Low-gray enhancement mode
-    0x0300,  // REG03: Ghost cancellation threshold level
-    0x04FF,  // REG04: S-PWM Counter Window = 255 (Max duty stretch for 200us dwell)
-    0x0500,  // REG05: Output slew rate / edge control
+static uint16_t s_active_regs[13] = {
+    0x021F,  // REG02: 32 scan lines (31 + 1 = 32)
+    0x033F,  // REG03: Group Number G_NUM = 63 (64 S-PWM groups)
+    0x04FF,  // REG04: S-PWM Counter Window = 255 (Max duty stretch)
+    0x0504,  // REG05: Blanking / ghosting auto-calibration
     0x0640,  // REG06: GCLK PLL Multiplier = x1 (Prevents premature PWM cutoff at 20MHz DCLK)
-    0x0700,  // REG07: Constant current knee voltage control
+    0x0700,  // REG07: Sub-period balance
     0x08FF,  // REG08: Master Analog Current DAC = 200% force gain (Peak brightness)
-    0x0900,  // REG09: Open-circuit / short-circuit LED detection mode
-    0x0A00,  // REG0A: Channel compensation register
-    0x0B00,  // REG0B: S-PWM scramble pattern mode
-    0x0C00   // REG0C: Latch unlock and output enable trigger
+    0x0960,  // REG09: Constant-current gate slew control
+    0x0ABE,  // REG0A: Ghost cancellation / low-gray coupling elimination
+    0x0B8B,  // REG0B: Knee voltage & crosstalk filtering
+    0x0CD8,  // REG0C: High-current multiplier
+    0x0D12,  // REG0D: Hardware bus EMI filter
+    0x1180   // REG11: High-Efficiency S-PWM Boost (Bit 7 = 1)
 };
 ```
 
@@ -220,49 +217,40 @@ CPU bit-banging 4096 clocks at 20 MHz requires 100% of both Xtensa cores and fai
 
 ## 9. Turnkey Blueprint / Minimal Working Implementation
 
-The following self-contained C++ code provides the exact register initialization function that any agent can drop into their project:
+The following snippet matches `write_dp3356_reg()` and `s_active_regs[13]` from [matrix_128x128_TrueColor_Brightness_Studio.ino](matrix_128x128_TrueColor_Brightness_Studio/matrix_128x128_TrueColor_Brightness_Studio.ino) (with `PIN_A` blanking, `PRE_ACT` / `WR_CFG` unlock, 256-clock broadcast over `R1..B2`, and 5-clock `LE` strobe):
 
 ```cpp
-#include <Arduino.h>
+static const uint16_t DP3356_REGS[13] = {
+    0x021F, 0x033F, 0x04FF, 0x0504, 0x0640, 0x0700, 0x08FF,
+    0x0960, 0x0ABE, 0x0B8B, 0x0CD8, 0x0D12, 0x1180
+};
 
-#define PIN_CLK 41
-#define PIN_LE  40
-#define PIN_OE  2
+void write_dp3356_reg(uint16_t reg_word) {
+    GPIO.out_w1ts = (1UL << PIN_A); // Blank PMOS rows
+    esp_rom_delay_us(2);
+    set_gpio_for_clk_pulses(PIN_LE, 3);   // PRE_ACT
+    for (int i = 0; i < 16; i++) CLK_PULSE();
+    set_gpio_for_clk_pulses(PIN_LE, 14);  // WR_CFG unlock
+    for (int i = 0; i < 8; i++) CLK_PULSE();
 
-void init_dp3356_registers() {
-    pinMode(PIN_CLK, OUTPUT);
-    pinMode(PIN_LE, OUTPUT);
-    pinMode(PIN_OE, OUTPUT);
-    digitalWrite(PIN_OE, HIGH); // Disable outputs during init
-    digitalWrite(PIN_LE, LOW);
-    digitalWrite(PIN_CLK, LOW);
+    for (int i = 0; i < 256; i++) {
+        const bool bit = (reg_word >> (15 - (i % 16))) & 1;
+        if (bit) GPIO.out_w1ts = ALL_RGB_MASK;
+        else     GPIO.out_w1tc = ALL_RGB_MASK;
 
-    const uint16_t REGS[13] = {
-        0x0000, 0x0100, 0x0200, 0x0300,
-        0x04FF, // REG04: 255 PWM length
-        0x0500,
-        0x0640, // REG06: GCLK x1 multiplier
-        0x0700,
-        0x08FF, // REG08: 200% current gain
-        0x0900, 0x0A00, 0x0B00, 0x0C00
-    };
-
-    for (int r = 0; r < 13; r++) {
-        uint16_t val = REGS[r];
-        for (int b = 15; b >= 0; b--) {
-            digitalWrite(PIN_CLK, LOW);
-            // On the 16th bit (b == 0), assert LE HIGH
-            if (b == 0) digitalWrite(PIN_LE, HIGH);
-            delayMicroseconds(1);
-            digitalWrite(PIN_CLK, HIGH);
-            delayMicroseconds(1);
-        }
-        digitalWrite(PIN_CLK, LOW);
-        digitalWrite(PIN_LE, LOW);
-        delayMicroseconds(2);
+        if (i >= 256 - 5) GPIO.out1_w1ts.val = LAT_MASK;
+        else              GPIO.out1_w1tc.val = LAT_MASK;
+        CLK_PULSE();
     }
+    GPIO.out1_w1tc.val = LAT_MASK;
+    GPIO.out_w1tc = ALL_RGB_MASK;
+    for (int i = 0; i < 8; i++) CLK_PULSE();
 }
 ```
+
+* **Full Production Firmware:** [matrix_128x128_TrueColor_Brightness_Studio.ino](matrix_128x128_TrueColor_Brightness_Studio/matrix_128x128_TrueColor_Brightness_Studio.ino)
+* **Android Companion App (v1.7.6):** [android/README.md](android/README.md)
+* **1-Click Flash Helper:** [compile_and_flash.bat](compile_and_flash.bat)
 
 ---
 
@@ -327,23 +315,23 @@ void init_dp3356_registers() {
 
 ## 5. Инициализация драйверов: 13 конфигурационных регистров
 
-Перед выводом кадров ESP32-S3 программирует регистры DP3356 через программный SPI по линиям `DCLK (GPIO 41)` и `LE (GPIO 40)`:
+Перед выводом кадров ESP32-S3 программирует регистры DP3356 через `write_dp3356_reg()`: при гашении `PIN_A = HIGH` подаются импульсы разблокировки `LE` (3 такта `PRE_ACT`, затем 14 тактов `WR_CFG`), после чего 16-битное слово регистра (MSB first) передаётся **16 раз подряд (`256` тактов `DCLK`)** по линиям `R1..B2` со стробом `LE` на последних 5 тактах:
 
 ```cpp
-const uint16_t DP3356_CONFIG_REGS[13] = {
-    0x0000,  // REG00: Основной режим работы
-    0x0100,  // REG01: Фазовый сдвиг каналов (подавление электромагнитных помех)
-    0x0200,  // REG02: Улучшение градаций низкого серого
-    0x0300,  // REG03: Уровень компенсации паразитного свечения (анти-гостинг)
+static uint16_t s_active_regs[13] = {
+    0x021F,  // REG02: 32 линии сканирования (31 + 1 = 32)
+    0x033F,  // REG03: Group Number G_NUM = 63 (64 группы S-PWM)
     0x04FF,  // REG04: Длина активного окна ШИМ = 255 (максимальная яркость)
-    0x0500,  // REG05: Контроль скорости нарастания фронтов
-    0x0640,  // REG06: Множитель PLL GCLK = x1 (растягивание импульса на 200 мкс)
-    0x0700,  // REG07: Напряжение колена источника тока
+    0x0504,  // REG05: Авто-калибровка утечек (подавление паразитной засветки)
+    0x0640,  // REG06: Множитель PLL GCLK = x1 (растягивание импульса на всё окно)
+    0x0700,  // REG07: Баланс субпериодов
     0x08FF,  // REG08: Аналоговый ЦАП тока = 200% (максимальная сила света)
-    0x0900,  // REG09: Режим детекции обрыва/замыкания диодов
-    0x0A00,  // REG0A: Межканальная калибровка
-    0x0B00,  // REG0B: Режим скремблирования S-PWM
-    0x0C00   // REG0C: Разблокировка защелок и запуск выходов
+    0x0960,  // REG09: Скорость открывания ключей затворов
+    0x0ABE,  // REG0A: Подавление шлейфов (Ghost cancellation)
+    0x0B8B,  // REG0B: Knee Voltage и фильтрация перекрёстных помех
+    0x0CD8,  // REG0C: High-Current Multiplier
+    0x0D12,  // REG0D: Аппаратная фильтрация помех шины
+    0x1180   // REG11: High-Efficiency S-PWM Boost (Бит 7 = 1)
 };
 ```
 

@@ -111,7 +111,7 @@ esp32s3-qiangli-q2.5-dp3356-dp32020a/
    * Используется Ping-Pong рефилл DMA-банков (`1` прерывание на строку), полностью исключающий джиттер под нагрузкой Wi-Fi.
 2. **Режим Pure-Glow 1:1 по умолчанию (`72.16 Гц`, `P = 8`):**
    * На каждый кадр выполняется **1 цикл сдвига данных + 7 чистых проходов Pure-Glow 1:1** (`dwell = 520` тактов, `REG11 = 0x1180`) со строгой блокировкой 1:1 между `OE` и сдвигом строк `DP32020A`.
-   * Профили профилированы с нулевым мерцанием на глаз и камеру; при необходимости в Serial можно переключиться на **76.85 Гц (`2`)** или **101.7 Гц (`1`)**.
+   * Режим откалиброван с нулевым мерцанием для глаза и камеры; при необходимости в Serial можно переключиться на **76.85 Гц (`2`)** или **101.7 Гц (`1`)**.
 3. **Максимальная оптика DP3356 + Live Яркость + Boost:**
    * `REG04 = 0x04FF` (окно ШИМ 255), `REG06 = 0x0640` (PLL GCLK $\times 1$), `REG08 = 0x08FF` (200% тока).
    * Ползунок **«Яркость экрана» (5%–100%)** (WebSocket `0x06`) мгновенно пересчитывает 14-битную таблицу **Gamma 2.4**.
@@ -152,10 +152,10 @@ esp32s3-qiangli-q2.5-dp3356-dp32020a/
 
 ## 🛠️ Масштабирование (1, 2 или 4 панели)
 
-В начале файла `matrix_128x128_TrueColor_Brightness_Studio.ino` заданы размеры каскада:
-* **1 панель (`128×64`):** `MATRIX_WIDTH = 128`, `MATRIX_HEIGHT = 64`, `CHAINED_CHIPS = 8` (2048 слов сдвига на строку, `ch = x / 16`).
-* **2 панели (`128×128`, по умолчанию):** `MATRIX_WIDTH = 128`, `MATRIX_HEIGHT = 128`, `CHAINED_CHIPS = 16` (Панель 1 сверху ➔ выход в вход Панели 2 снизу).
-* **4 панели (`256×128`):** `MATRIX_WIDTH = 256`, `MATRIX_HEIGHT = 128`, `CHAINED_CHIPS = 32` (4096 слов сдвига; требуется БП 5V 40–60A с отдельным питанием на каждую панель).
+По умолчанию 16-битный DMA-движок в `matrix_128x128_TrueColor_Brightness_Studio.ino` настроен под **2 панели (`128×128`)**:
+* **2 панели (`128×128`, по умолчанию):** `MATRIX_WIDTH = 128`, `MATRIX_HEIGHT = 128`, `CHAINED_CHIPS = 16`, `BANK_CLKS = 4096` (Панель 1 сверху ➔ выход во вход Панели 2 снизу).
+* **1 панель (`128×64`):** `MATRIX_WIDTH = 128`, `MATRIX_HEIGHT = 64`, `CHAINED_CHIPS = 8` (2048 тактов сдвига на строку; требуется также обновить `BANK_CLKS = 2048`, `s_shift_buf`, `pack_dma_line()` и маппинг `ch = x / 16`).
+* **4 панели (`256×128`):** `MATRIX_WIDTH = 256`, `MATRIX_HEIGHT = 128`, `CHAINED_CHIPS = 32` (8192 такта сдвига на строку; требуется обновить `BANK_CLKS = 8192`, буферы DMA и БП 5V 40–60A с отдельным питанием на каждую панель).
 
 ---
 
@@ -307,10 +307,10 @@ See [android/README.md](android/README.md) for full details.
 
 ## 🛠️ Scaling to 1, 2, or 4 Panels
 
-Adjust the constants at the top of `matrix_128x128_TrueColor_Brightness_Studio.ino`:
-* **1 Panel (`128×64`):** `MATRIX_WIDTH = 128`, `MATRIX_HEIGHT = 64`, `CHAINED_CHIPS = 8` (2048 shift words/row, `ch = x / 16`).
-* **2 Panels (`128×128`, default):** `MATRIX_WIDTH = 128`, `MATRIX_HEIGHT = 128`, `CHAINED_CHIPS = 16` (Panel 1 top ➔ Panel 2 bottom).
-* **4 Panels (`256×128`):** `MATRIX_WIDTH = 256`, `MATRIX_HEIGHT = 128`, `CHAINED_CHIPS = 32` (4096 shift words/row; use a 5V 40–60A PSU with dedicated power feeds per panel).
+By default, the 16-bit DMA engine in `matrix_128x128_TrueColor_Brightness_Studio.ino` is tuned for **2 panels (`128×128`)**:
+* **2 Panels (`128×128`, default):** `MATRIX_WIDTH = 128`, `MATRIX_HEIGHT = 128`, `CHAINED_CHIPS = 16`, `BANK_CLKS = 4096` (Panel 1 top ➔ Panel 2 bottom).
+* **1 Panel (`128×64`):** `MATRIX_WIDTH = 128`, `MATRIX_HEIGHT = 64`, `CHAINED_CHIPS = 8` (2048 shift clocks/row; also update `BANK_CLKS = 2048`, `s_shift_buf`, `pack_dma_line()`, and `ch = x / 16`).
+* **4 Panels (`256×128`):** `MATRIX_WIDTH = 256`, `MATRIX_HEIGHT = 128`, `CHAINED_CHIPS = 32` (8192 shift clocks/row; requires updating `BANK_CLKS = 8192`, DMA buffers, and a 5V 40–60A PSU with dedicated power feeds per panel).
 
 ---
 
