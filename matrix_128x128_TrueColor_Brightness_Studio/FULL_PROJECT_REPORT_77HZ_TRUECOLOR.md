@@ -1,10 +1,19 @@
-# Полный финальный отчёт: Разгон до 77 Гц, максимальная яркость DP3356 и 24-битная TrueColor Веб-студия
+# Engineering Report: 77 Hz Turbo Breakthrough ➔ Final v3.1 72.16 Hz Pure-Glow & Android Studio
+# Полный отчёт: Разгон до 77 Гц ➔ Финальная версия v3.1 (72.16 Гц Pure-Glow, AP+STA и Android)
 
-**Дата:** 1 ноября 2026 г.  
+> **🇬🇧 English Summary (v3.1 Final Release Note):**  
+> This document preserves the complete physical investigation of **Depuwei DP3356** (`REG04 = 0x04FF`, `REG06 = 0x0640` GCLK ×1, `REG08 = 0x08FF` 200%, `REG11 = 0x1180`) that unlocked full optical brightness and eliminated flicker.  
+> In the **final production firmware (`v3.1`)**, the display engine was upgraded from 8-bit `LCD_CAM` (RGB only) to **16-bit `LCD_CAM` + Ping-Pong GDMA (`20.00 MHz` PCLK)** driving RGB (`bits 0..5`) plus `LAT`, `OE`, `DCK`, and `DIN` (`bits 6..9`) in hardware, defaulting to **72.16 Hz Pure-Glow 1:1 (`P=8`, `dwell=520`)** with **Boost mode (`0x07`)**, **AP+STA home Wi-Fi provisioning** (60 s AP auto-off), LittleFS `/boot_rgb888.bin` persistence, and the native **Matrix Studio v1.7.6 Android app**.
+>
+> **🇷🇺 Примечание к финальной версии (v3.1):**  
+> Данный отчёт фиксирует ключевое исследование физики чипа **Depuwei DP3356** (`REG04 = 0x04FF`, `REG06 = 0x0640` GCLK ×1, `REG08 = 0x08FF` 200%, `REG11 = 0x1180`), позволившее получить максимальную яркость и убрать мерцание.  
+> В **финальной прошивке (`v3.1`)** конвейер переведён на **16-битный `LCD_CAM` + Ping-Pong GDMA (`20.00 МГц`)** с аппаратным формированием `RGB + LAT + OE + DCK + DIN`, режимом по умолчанию **72.16 Гц Pure-Glow 1:1 (`P=8`, `dwell=520`)**, поддержкой **Boost (`0x07`)**, подключением к домашней сети **AP+STA** (автоотключение AP через 60 с), сохранением `/boot_rgb888.bin` в LittleFS и нативным Android-приложением **Matrix Studio v1.7.6**.
+
+**Дата исследования:** 1 ноября 2026 г. · **Финальный релиз:** декабрь 2026 г.  
 **Проект:** Двухпанельная LED-матрица Qiangli Q2.5 Pro ($128 \times 128$, 1/32 scan)  
 **Контроллер:** ESP32-S3 Super Mini (`ESP32-S3FH4R2`, 4MB Flash DIO, 2MB PSRAM QSPI)  
 **Кремний драйверов:** 16 каскадированных чипов DP3356 на канал (14-бит S-PWM) + DP32020A (дешифратор строк)  
-**Репозиторий:** `main` branch (`https://github.com/Liga1231/esp32s3-qiangli-q2.5-dp3356-dp32020a.git`)
+**Репозиторий:** `https://github.com/Liga1231/esp32s3-qiangli-q2.5-dp3356-dp32020a`
 
 ---
 

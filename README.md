@@ -1,382 +1,363 @@
-# ESP32-S3 Qiangli Q2.5 Pro LED Matrix Driver (DP3356 + DP32020A)
+# ESP32-S3 Qiangli Q2.5 Pro LED Matrix Studio (DP3356 + DP32020A)
 
-[![Release](https://img.shields.io/badge/Release-v3.0.0%20TrueColor%2077Hz-blueviolet.svg)]()
-[![ESP32-S3](https://img.shields.io/badge/SoC-ESP32--S3%20Super%20Mini-blue.svg)](https://www.espressif.com/)
+[![Firmware](https://img.shields.io/badge/Firmware-v3.1.0%20Pure--Glow%2072.16Hz-blueviolet.svg)]()
+[![Android](https://img.shields.io/badge/Android%20App-Matrix%20Studio%20v1.7.6%20(API%2034--37)-3DDC84.svg)]()
+[![SoC](https://img.shields.io/badge/SoC-ESP32--S3%20Super%20Mini-blue.svg)](https://www.espressif.com/)
 [![Panel](https://img.shields.io/badge/Panel-Qiangli%20Q2.5%20Pro%20(128x128)-green.svg)](https://www.qiangli.com/)
-[![Driver](https://img.shields.io/badge/Driver-DP3356%2014--bit%20S--PWM-orange.svg)](https://www.depuw.com/)
-[![Row Switch](https://img.shields.io/badge/Row%20Switch-DP32020A%20PMOS-red.svg)](https://www.depuw.com/)
-[![FPS](https://img.shields.io/badge/Refresh-77.00%20FPS%20Zero--Flicker-brightgreen.svg)]()
+[![Driver](https://img.shields.io/badge/Driver-DP3356%2014--bit%20S--PWM-orange.svg)]()
+[![Row Switch](https://img.shields.io/badge/Row%20Switch-DP32020A%20PMOS-red.svg)]()
 [![AI-Developed](https://img.shields.io/badge/Code%20by-100%25%20Autonomous%20AI-purple.svg)]()
 
 <p align="center">
-  <img src="docs/panel_preview.jpg" width="800" alt="Qiangli Q2.5 Pro running on ESP32-S3" />
+  <img src="docs/panel_preview.jpg" width="800" alt="Dual-Panel Qiangli Q2.5 Pro (128x128) running on ESP32-S3 Super Mini" />
   <br>
-  <em>Live capture of the Dual-Panel Qiangli Q2.5 Pro (128x128) running at 77.00 FPS with 24-bit TrueColor on ESP32-S3 Super Mini</em>
+  <em>Dual-Panel Qiangli Q2.5 Pro (128×128) driven by ESP32-S3 Super Mini via 16-bit LCD_CAM + Ping-Pong GDMA</em>
 </p>
+
+> **Русский & English**  
+> Финальная единая версия проекта для двухкаскадной LED-матрицы **Qiangli Q2.5 Pro (128×128)** на драйверах **DP3356** (14-bit S-PWM) и **DP32020A** под управлением **ESP32-S3 Super Mini**: прошивка с 16-битным движком **LCD_CAM + GDMA (72.16 Гц Pure-Glow 1:1)**, режимом **Boost**, **AP+STA Wi-Fi** и нативным Android-приложением **Matrix Studio v1.7.6**.  
+>
+> Final unified release for the dual-panel **Qiangli Q2.5 Pro (128×128)** LED matrix driven by **DP3356** (14-bit S-PWM) and **DP32020A** row switches on **ESP32-S3 Super Mini**: **16-bit LCD_CAM + Ping-Pong GDMA (72.16 Hz Pure-Glow 1:1)** firmware, **Boost** mode, **AP+STA Wi-Fi** provisioning, embedded Web Studio, and native Android companion app **Matrix Studio v1.7.6**.
 
 ---
 
-## 🌐 Language Navigation / Выбор языка
-* 📖 **[Полное руководство по архитектуре и протоколу / Complete Hardware & Protocol Guide (HARDWARE_ARCHITECTURE_AND_PROTOCOL_GUIDE.md)](HARDWARE_ARCHITECTURE_AND_PROTOCOL_GUIDE.md)** — *Эталонный гайд для разработчиков и AI-агентов*
-* [🇷🇺 **Русская версия (Russian Version)**](#-русская-версия)
-  * [📡 Быстрое подключение к экрану / Wi-Fi](#-быстрое-подключение-к-экрану--wi-fi-credentials)
-  * [🤖 Автономная разработка ИИ](#-100-автономная-разработка-искусственным-интеллектом-без-ручного-вмешательства)
-  * [🌟 Ключевые возможности v3.0 TrueColor](#-ключевые-возможности-релиза-v30-truecolor-studio)
-  * [📁 Обзор всех прошивок](#-обзор-всех-прошивок-в-репозитории)
-  * [🛠️ Изменение количества панелей (1, 2, 4 панели)](#️-как-изменить-количество-панелей-1-2-4-панели)
-  * [🔌 Распиновка подключения](#-распиновка-подключения-hub75--esp32-s3-super-mini)
-  * [⚙️ Сборка и прошивка](#️-настройки-компиляции-и-прошивки)
-* [🇬🇧 **English Version**](#-english-version)
-  * [📡 Quick Wi-Fi Connection & Credentials](#-quick-wi-fi-connection--credentials)
-  * [🤖 Autonomous AI Development](#-100-autonomous-ai-development-zero-human-code-touched)
-  * [🌟 Key Features of Release v3.0 TrueColor](#-key-features-of-release-v30-truecolor-studio)
-  * [📁 Repository Firmware Overview](#-repository-firmware-overview)
-  * [🛠️ Configuring Screen Count (1, 2, 4 Panels)](#️-how-to-change-the-number-of-panels-1-2-4-panels)
-  * [🔌 Wiring & HUB75 Pinout](#-wiring--hub75-pinout-hub75--esp32-s3-super-mini)
-  * [⚙️ Build and Flash Settings](#️-build-and-flash-settings)
+## 🌐 Выбор языка / Language Navigation
+
+* 🇷🇺 **[Русская версия](#-русская-версия)**
+  * [📦 Состав финального релиза и структура репозитория](#-состав-финального-релиза-и-структура-репозитория)
+  * [📡 Быстрый старт: Wi-Fi, Web Studio и домашняя сеть (AP+STA)](#-быстрый-старт-wi-fi-web-studio-и-домашняя-сеть-apsta)
+  * [📱 Android-приложение Matrix Studio v1.7.6](#-android-приложение-matrix-studio-v176)
+  * [🌟 Ключевые возможности прошивки v3.1 Pure-Glow](#-ключевые-возможности-прошивки-v31-pure-glow)
+  * [🔌 Распиновка HUB75 ➔ ESP32-S3 Super Mini](#-распиновка-hub75--esp32-s3-super-mini)
+  * [🛠️ Масштабирование (1, 2 или 4 панели)](#️-масштабирование-1-2-или-4-панели)
+  * [⚙️ Прошивка из исходников и готовых бинарников](#️-прошивка-из-исходников-и-готовых-бинарников)
+  * [⌨️ Команды отладки в Serial Monitor](#️-команды-отладки-в-serial-monitor)
+* 🇬🇧 **[English Version](#-english-version)**
+  * [📦 Release Contents & Repository Structure](#-release-contents--repository-structure)
+  * [📡 Quick Start: Wi-Fi, Web Studio & Home Router (AP+STA)](#-quick-start-wi-fi-web-studio--home-router-apsta)
+  * [📱 Android App: Matrix Studio v1.7.6](#-android-app-matrix-studio-v176)
+  * [🌟 Key Features of Firmware v3.1 Pure-Glow](#-key-features-of-firmware-v31-pure-glow)
+  * [🔌 HUB75 ➔ ESP32-S3 Super Mini Pinout](#-hub75--esp32-s3-super-mini-pinout)
+  * [🛠️ Scaling to 1, 2, or 4 Panels](#️-scaling-to-1-2-or-4-panels)
+  * [⚙️ Building & Flashing (Source or Prebuilt Binaries)](#️-building--flashing-source-or-prebuilt-binaries)
+  * [⌨️ Serial Console Commands](#️-serial-console-commands)
+* 📚 **[Дополнительная документация / Additional Documentation](#-дополнительная-документация--additional-documentation)**
 
 ---
 
 # 🇷🇺 Русская версия
 
-## 📡 Быстрое подключение к экрану / Wi-Fi Credentials
+## 📦 Состав финального релиза и структура репозитория
 
-При включении платы автоматически поднимается локальная Wi-Fi сеть:
-* **Имя сети (SSID):** `matrix 128x128`
-* **Пароль:** `123456788`
-* **Адрес веб-студии:** **`http://192.168.4.1/`** (открывается в любом браузере на телефоне, планшете или ПК)
-* **Автосохранение:** Кнопка **«💾 Сохранить»** в интерфейсе навсегда записывает рисунок и текущий уровень яркости экрана в энергонезависимую Flash-память LittleFS.
-
----
-
-### 🤖 100% Автономная разработка искусственным интеллектом (Без ручного вмешательства)
-> [!IMPORTANT]
-> **Каждая строчка исходного кода, реверс-инжиниринг протокола Depuwei, математический расчёт таймингов и документация в данном репозитории были исследованы, написаны и отлажены на 100% полностью автономно искусственным интеллектом (Google DeepMind Antigravity / Gemini / ChatGPT Tandem Architecture).**
-> 
-> **Человек не прикасался к коду и не правил вручную ни одной строчки.** Роль человека-оператора сводилась исключительно к физическому наблюдению
-
----
-
-## 🌟 Ключевые возможности релиза v3.0 TrueColor Studio
-
-1. **Разгон частоты обновления до 77 Гц (77.00 FPS):**
-   * Шина данных DCLK разогнана до **20.21 МГц** (`PLL160M / 8`, аппаратный блок `LCD_CAM`).
-   * Буфер свечения PMOS-строк откалиброван под $200.0\ \mu\text{s}$ (`DWELL_BYTES = 4000`).
-   * **Результат:** Любое мерцание боковым зрением полностью устранено. Картинка воспринимается глазом как монолитная матрица.
-
-2. **Максимальная светоотдача кремния DP3356 (`REG04=0x04FF` + `REG06=0x0640`):**
-   * В ходе глубоких физических экспериментов раскрыто поведение чипа: пачка ШИМ завершалась раньше времени, а умножитель PLL сжимал её при разгоне шины.
-   * Связка `REG04=0x04FF` (удвоение окна активного ШИМ со 127 до 255) и `REG06=0x0640` (множитель GCLK $\times 1$ вместо $\times 3$) растянула световую пачку на всё окно строки, обеспечив максимальную оптическую мощность светодиодов.
-   * Токовый ЦАП зафиксирован на аппаратном пределе $200\%$ (`REG08 = 0x08FF`).
-
-3. **☀️ Аппаратная регулировка яркости экрана в веб-интерфейсе:**
-   * В шапку Web Studio добавлен глобальный мастер-слайдер **«Яркость экрана (5% - 100%)»**.
-   * При перетаскивании ползунка контроллер на лету масштабирует 14-битную гамма-таблицу через бинарный WebSocket-пакет `0x06` — экран плавно затухает или разгорается в реальном времени.
-   * Настройка сохраняется в LittleFS (`/boot_bright.txt`) и восстанавливается при старте.
-
-4. **24-битная TrueColor передача цвета:**
-   * Поддержка несжатых кадров RGB888 (пакет `0x05`, 49 155 байт).
-   * 16.7 миллионов отображаемых цветов без ступенек градиентов благодаря 14-битному аппаратному S-PWM ($16\,384$ градации серого на канал).
-   * Встроенные фильтры: Гамма ($0.40 - 2.60$), Контраст, Насыщенность, Резкость (Unsharp Mask $3 \times 3$), Точка черного, Баланс белого и предпросмотр Live Sync.
-
----
-
-## 📁 Обзор всех прошивок в репозитории
-
-В репозитории представлены 3 готовые прошивки под разные конфигурации и задачи:
+Все устаревшие промежуточные версии прошивок и старые сборки APK удалены. В репозитории и разделе **GitHub Releases** оставлена только актуальная финальная версия:
 
 ```text
-esp_wibe/
-├── matrix_128x128_TrueColor_Brightness_Studio/  <-- [ФЛАГМАН v3.0] Основная боевая прошивка (77 Гц)
-├── matrix_128x128_WiFi_GDMA/                    <-- [СТУДИЙНЫЙ РЕЛИЗ v2.5] 50 FPS с сетевой синхронизацией
-└── matrix_128x64_single/                        <-- [ОДИНОЧНАЯ v1.0] Для 1 панели (128x64, 99.4 FPS)
+esp32s3-qiangli-q2.5-dp3356-dp32020a/
+├── matrix_128x128_TrueColor_Brightness_Studio/  # Финальная прошивка ESP32-S3 (72.16 Гц Pure-Glow, AP+STA, Web Studio)
+│   ├── matrix_128x128_TrueColor_Brightness_Studio.ino
+│   ├── web_page_data.h                          # Встроенный GZIP SPA-интерфейс
+│   ├── web_ui_preview.html                      # Исходник веб-интерфейса
+│   ├── matrix128x128_data.h                     # Стартовый арт по умолчанию
+│   ├── README.md                                # Подробная инструкция прошивки (RU/EN)
+│   └── FULL_PROJECT_REPORT_77HZ_TRUECOLOR.md    # Инженерный отчёт по исследованию DP3356
+├── android/                                     # Исходный код Android-приложения Matrix Studio v1.7.6 (minSdk 34 / targetSdk 37)
+│   └── README.md                                # Инструкция по сборке и архитектуре Android (RU/EN)
+├── compile_and_flash.bat                        # Скрипт компиляции и прошивки в 1 клик (COM11 / выбор порта)
+├── HARDWARE_ARCHITECTURE_AND_PROTOCOL_GUIDE.md  # Спецификация шины DP3356 / DP32020A / LCD_CAM (EN/RU)
+├── ESP32_S3_SUPERMINI_CHEAT_SHEET.md            # Шпаргалка по ESP32-S3 Super Mini (RU/EN)
+└── docs/panel_preview.jpg                       # Фото работающей матрицы 128×128
 ```
 
-### 1. `matrix_128x128_TrueColor_Brightness_Studio` (Флагман / Основной релиз v3.0)
-* **Разрешение:** $128 \times 128$ (2 панели каскадом, 16 384 пикселей, 49 152 LED-кристалла).
-* **Частота развёртки:** **77.00 FPS / 77 Гц** (DCLK 20.21 МГц, нулевое мерцание).
-* **Движок:** Аппаратный LCD_CAM + GDMA на чипе ESP32-S3 (0% нагрузки на CPU).
-* **Цветность:** 24-бит TrueColor RGB888 (16.7M цветов) + 4 алгоритма дизеринга (Floyd-Steinberg HD, Bayer 2x2, Bayer 4x4, 8-Color).
-* **Интерфейс:** Встроенная Web Studio, аппаратный ползунок «☀️ Яркость экрана» (5% – 100%), рисование, текст с автопереносом, фото-конвертер.
-* **Память:** LittleFS Flash-хранилище (`/boot_gray.bin`, `/boot_bright.txt`, `/boot_mode.txt`).
-* **Для кого:** Для повседневного использования как законченное готовое устройство с максимальной яркостью и частотой.
-
-### 2. `matrix_128x128_WiFi_GDMA` (Базовый релиз v2.5)
-* **Разрешение:** $128 \times 128$ (2 панели).
-* **Частота развёртки:** **50.00 FPS** (DCLK 10.00 МГц).
-* **Особенность:** Частота кадра математически выверена под 100 Гц пульсации сетевых блоков питания ($2 \times 50\text{ Гц}$). Разностная частота биений $F_{\text{beat}} = 0.00\text{ Гц}$ — полное отсутствие бегущих темных полос на камерах даже с простыми импульсными БП.
-* **Для кого:** Для профессиональной видеосъёмки, студийных съёмок и вещания.
-
-### 3. `matrix_128x64_single` (Одиночная панель v1.0)
-* **Разрешение:** $128 \times 64$ (1 панель).
-* **Частота развёртки:** **99.4 FPS**.
-* **Особенность:** Автономный скетч без Wi-Fi стека со встроенной калибровочной заставкой-смайликом.
-* **Для кого:** Для быстрой проверки работоспособности одиночной панели при распаковке и тестировании кабелей.
+В разделе **GitHub Releases** доступны готовые файлы для установки без компиляции:
+* **`MatrixStudio-1.7.6-debug.apk`** — финальное Android-приложение (Android 14–17, API 34–37).
+* **`matrix_full_4MB.bin`** — объединённый 4 МБ образ для прошивки по адресу `0x0` через `esptool` или ESP Flash Download Tool.
+* **`matrix_128x128_TrueColor_Brightness_Studio.ino.bin`**, **`.bootloader.bin`**, **`.partitions.bin`** — раздельные бинарные образы сборки.
+* **`matrix_128x128_TrueColor_Brightness_Studio_firmware.zip`** — архив с полным исходным кодом прошивки матрицы.
 
 ---
 
-## 🛠️ Как изменить количество панелей (1, 2, 4 панели)
+## 📡 Быстрый старт: Wi-Fi, Web Studio и домашняя сеть (AP+STA)
 
-Конструкция легко масштабируется под любое количество модулей:
-
-### Вариант А: Одиночная панель 128×64 (1 модуль)
-1. **Физика:** 8 чипов DP3356 в каскаде на строку.
-2. **Правки в коде скетча:**
-   ```cpp
-   #define MATRIX_WIDTH      128
-   #define MATRIX_HEIGHT     64
-   #define CHAINED_CHIPS     8      // 8 чипов на 1 панели (вместо 16)
-   ```
-3. **Буфер DMA:** На 8 чипов требуется 2048 байт сдвига (вместо 4096 байт):
-   ```cpp
-   static uint8_t s_shift_buf[ROWS][2048]; // 32 строки x 2048 байт
-   ```
-   В кольце дескрипторов `s_desc_shift_a` (2048 байт) сразу указывает на `s_desc_suffix`, а дескриптор `s_desc_shift_b` исключается.
+1. При включении платы поднимается собственная точка доступа Wi-Fi:
+   * **SSID:** `matrix 128x128`
+   * **Пароль:** `123456788`
+   * **Адрес Web Studio:** `http://192.168.4.1/`
+2. **Подключение к домашнему роутеру (AP+STA):**
+   * В Android-приложении откройте **Wi-Fi → «Настроить сеть матрицы»** (или отправьте `POST /wifi` с параметрами `ssid` и `pass` на 2.4 ГГц сеть).
+   * Матрица сохранит данные в LittleFS (`/wifi_ssid.txt`, `/wifi_pass.txt`) и подключится к роутеру.
+   * После успешного подключения точка доступа `matrix 128x128` остаётся активной **60 секунд** (чтобы приложение успело получить LAN IP), а затем автоматически отключается для снижения нагрева ESP32-S3.
+   * Если домашняя сеть пропадёт, точка доступа включится снова. Также её можно принудительно включить на 120 секунд командой **`x`** в Serial Monitor.
+3. **Энергонезависимое сохранение (LittleFS):**
+   * Кнопка **«💾 Сохранить»** (WebSocket `0x03`) сохраняет текущий 24-битный RGB888-кадр (`/boot_rgb888.bin`), режим редактора (`/boot_mode.txt`) и яркость (`/boot_bright.txt`) во Flash-память с паузой DMA для безопасной записи.
 
 ---
 
-### Вариант Б: Две панели 128×128 (Штатная конфигурация)
-* 2 панели $128 \times 64$ установлены вертикально (Панель 1 — сверху, Панель 2 — снизу).
-* Шлейф от ESP32 входит во **вход (INPUT) Панели 1**. Выход Панели 1 соединяется со **входом Панели 2**.
-* В коде:
-   ```cpp
-   #define MATRIX_WIDTH      128
-   #define MATRIX_HEIGHT     128
-   #define CHAINED_CHIPS     16     // 8 чипов Панели 2 + 8 чипов Панели 1
-   ```
-   Сдвиг: $16 \text{ чипов} \times 16 \text{ каналов} \times 16 \text{ бит} = 4096\text{ байт}$ на строку (2 дескриптора по 2048 байт).
+## 📱 Android-приложение Matrix Studio v1.7.6
+
+Нативное приложение под **Android 14–17 (`minSdk = 34`, `targetSdk = 37`)** для управления матрицей без браузерной рутины:
+* **Умная проверка связи и диагностика** по `192.168.4.1` или LAN-адресу матрицы (с поддержкой разрешения `ACCESS_LOCAL_NETWORK` для Android 16–17 и копированием отчёта).
+* **Локальная библиотека изображений** (PNG, JPG, WebP, GIF, BMP до 20 МБ): автоматический EXIF-поворот, вписывание в $128 \times 128$, улучшение резкости/насыщенности под LED и отправка в 1 нажатие по WebSocket `0x05` (с очередью до 12 кадров).
+* **Мастер настройки Wi-Fi матрицы (AP+STA):** опрос `GET /status`, отправка учётных данных через `POST /wifi`, добавление выданного LAN IP в список устройств.
+* **Встроенная полноэкранная Web Studio:** открывает штатный интерфейс матрицы внутри приложения с перехватом отправляемых кадров и сохранением их в библиотеку телефона.
+
+Подробнее: [android/README.md](android/README.md).
 
 ---
 
-### Вариант В: Четыре панели 256×128 (Широкий экран)
-* 2 верхние панели соединены горизонтально, 2 нижние — под ними.
-* При последовательном соединении шлейфом `CHAINED_CHIPS = 32`:
-   ```cpp
-   #define MATRIX_WIDTH      256
-   #define MATRIX_HEIGHT     128
-   #define CHAINED_CHIPS     32
-   ```
-   Буфер сдвига строки: $32 \times 16 \times 16 = 8192\text{ байта}$ (4 дескриптора по 2048 байт). Для сохранения высокой частоты кадров шина DCLK работает на 20–25 МГц.
+## 🌟 Ключевые возможности прошивки v3.1 Pure-Glow
+
+1. **16-битный аппаратный конвейер `LCD_CAM + Ping-Pong GDMA` (20.00 МГц):**
+   * В отличие от старых 8-битных версий, 16-битная параллельная шина `i80` (`lcd_2byte_en = 1`) синхронно управляет сразу **всеми** сигналами: `R1/G1/B1/R2/G2/B2` (биты `0..5`), `LAT` (бит `6`), `OE` (бит `7`), `DCK/A` (бит `8`) и `DIN/C` (бит `9`).
+   * Используется Ping-Pong рефилл DMA-банков (`1` прерывание на строку), полностью исключающий джиттер под нагрузкой Wi-Fi.
+2. **Режим Pure-Glow 1:1 по умолчанию (`72.16 Гц`, `P = 8`):**
+   * На каждый кадр выполняется **1 цикл сдвига данных + 7 чистых проходов Pure-Glow 1:1** (`dwell = 520` тактов, `REG11 = 0x1180`) со строгой блокировкой 1:1 между `OE` и сдвигом строк `DP32020A`.
+   * Профили профилированы с нулевым мерцанием на глаз и камеру; при необходимости в Serial можно переключиться на **76.85 Гц (`2`)** или **101.7 Гц (`1`)**.
+3. **Максимальная оптика DP3356 + Live Яркость + Boost:**
+   * `REG04 = 0x04FF` (окно ШИМ 255), `REG06 = 0x0640` (PLL GCLK $\times 1$), `REG08 = 0x08FF` (200% тока).
+   * Ползунок **«Яркость экрана» (5%–100%)** (WebSocket `0x06`) мгновенно пересчитывает 14-битную таблицу **Gamma 2.4**.
+   * Режим **Boost** (WebSocket `0x07`) и единый 24-битный буфер RGB888 в PSRAM (`49 152` байта).
+4. **3 режима редактора в Web Studio:**
+   * **Рисование:** перо, кисть 1–12 px, ластик, заливка, пипетка, отражение, очистка.
+   * **Текст:** автоперенос, выравнивание, обводка, выбор шрифта и цвета.
+   * **Изображение:** TrueColor 14-бит S-PWM, Floyd-Steinberg HD, Bayer 2×2 / 4×4, 8-Color, яркость, контраст, гамма `0.40–2.60`, насыщенность, резкость `3×3`, уровень чёрного, баланс белого и Live Sync.
 
 ---
 
-## 🔌 Распиновка подключения (HUB75 ➔ ESP32-S3 Super Mini)
+## 🔌 Распиновка HUB75 ➔ ESP32-S3 Super Mini
 
 | Пин HUB75 | Сигнал | Назначение | Пин ESP32-S3 | Примечание |
 | :---: | :---: | :--- | :---: | :--- |
-| **Pin 1** | **R1** | Красный (верхняя половина) | **GPIO 4** | Линия данных |
-| **Pin 2** | **G1** | Зелёный (верхняя половина) | **GPIO 5** | Линия данных |
-| **Pin 3** | **B1** | Синий (верхняя половина) | **GPIO 6** | Линия данных |
-| **Pin 4** | **GND** | Общий провод (земля) | **GND** | Общая земля с БП |
-| **Pin 5** | **R2** | Красный (нижняя половина) | **GPIO 7** | Линия данных |
-| **Pin 6** | **G2** | Зелёный (нижняя половина) | **GPIO 15** | Линия данных |
-| **Pin 7** | **B2** | Синий (нижняя половина) | **GPIO 16** | Линия данных |
-| **Pin 8** | **GND** | Общий провод (земля) | **GND** | Общая земля с БП |
-| **Pin 9** | **A** | DP32020A: Тактирование строки и гашение (**DCK**) | **GPIO 18** | Гашение и шаг PMOS |
-| **Pin 10** | **B** | DP32020A: Конфигурационный такт (**BK/RCK**) | **GPIO 8** | Постоянный уровень LOW |
-| **Pin 11** | **C** | DP32020A: Данные строчного регистра (**DIN**) | **GPIO 3** | Маркер строки 0 |
-| **Pin 12** | **GND** | Общий провод (земля) | **GND** | Общая земля с БП |
-| **Pin 13** | **CLK** | DP3356: Тактирование сдвига данных (**DCLK**) | **GPIO 41** | 20.21 МГц LCD_CAM |
-| **Pin 14** | **LAT** | DP3356: Защёлка команд и данных (**LE**) | **GPIO 40** | Latch / VSYNC |
-| **Pin 15** | **OE** | DP3356: Сигнал смены строки (**ROW**) | **GPIO 2** | Запуск S-PWM |
-| **Pin 16** | **GND** | Общий провод (земля) | **GND** | Общая земля с БП |
+| **Pin 1** | **R1** | Красный (верх) | **GPIO 4** | Бит 0 LCD_CAM |
+| **Pin 2** | **G1** | Зелёный (верх) | **GPIO 5** | Бит 1 LCD_CAM |
+| **Pin 3** | **B1** | Синий (верх) | **GPIO 6** | Бит 2 LCD_CAM |
+| **Pin 4** | **GND** | Земля | **GND** | Общая земля с БП 5V |
+| **Pin 5** | **R2** | Красный (низ) | **GPIO 7** | Бит 3 LCD_CAM |
+| **Pin 6** | **G2** | Зелёный (низ) | **GPIO 15** | Бит 4 LCD_CAM |
+| **Pin 7** | **B2** | Синий (низ) | **GPIO 16** | Бит 5 LCD_CAM |
+| **Pin 8** | **GND** | Земля | **GND** | На плате Qiangli залито на GND! |
+| **Pin 9** | **A** | DP32020A **DCK** (такт строк + гашение) | **GPIO 18** | Бит 8 LCD_CAM |
+| **Pin 10** | **B** | DP32020A **BK/RCK** | **GPIO 8** | Постоянный LOW |
+| **Pin 11** | **C** | DP32020A **DIN** (маркер строки 0) | **GPIO 3** | Бит 9 LCD_CAM |
+| **Pin 12** | **GND** | Земля | **GND** | На плате Qiangli залито на GND! |
+| **Pin 13** | **CLK** | DP3356 **DCLK** (20.00 МГц) | **GPIO 41** | LCD_PCLK |
+| **Pin 14** | **LAT** | DP3356 **LE** (защёлка / VSYNC) | **GPIO 40** | Бит 6 LCD_CAM |
+| **Pin 15** | **OE** | DP3356 **ROW** (запуск S-PWM) | **GPIO 2** | Бит 7 LCD_CAM |
+| **Pin 16** | **GND** | Земля | **GND** | Общая земля с БП 5V |
 
-> ⚠️ **ВАЖНО:** Вывод **GPIO 42 (MTMS)** на ESP32-S3 является системным выводом аппаратного режима загрузки (Strapping Pin). Он **ни в коем случае не должен подключаться к матрице**, иначе контроллер зависнет на старте в режиме JTAG.
+> ⚠️ **КРИТИЧЕСКИ ВАЖНО:**
+> 1. **GPIO 42 (MTMS)** — системный strapping-пин ESP32-S3, а на платах Qiangli Q2.5 Pro пины 8 и 12 разъёма HUB75 физически замкнуты на `GND`. **Никогда не подключайте GPIO 42 к матрице!**
+> 2. **Flash Mode:** на ESP32-S3 Super Mini стоит Flash XMC — **обязательно выбирайте `DIO 80MHz`** (при `QIO` плата падает в `ets_loader.c 78`).
 
 ---
 
-## ⚙️ Настройки компиляции и прошивки
+## 🛠️ Масштабирование (1, 2 или 4 панели)
 
-### Параметры платы в Arduino IDE:
-* **Board:** `ESP32S3 Dev Module`
-* **USB CDC On Boot:** **`Enabled`** *(Критично для работы виртуального COM-порта)*
-* **Flash Mode:** **`DIO 80MHz`** *(Критично! В режиме QIO чип упадет в panic `ets_loader.c 78`)*
-* **Flash Size:** `4MB (32Mb)`
-* **Partition Scheme:** `Default 4MB with spiffs (1.2MB APP / 1.5MB SPIFFS/LittleFS)`
-* **PSRAM:** **`QSPI PSRAM`** *(Обязательно для выделения кадровых буферов TrueColor)*
-* **CPU Frequency:** `240MHz`
+В начале файла `matrix_128x128_TrueColor_Brightness_Studio.ino` заданы размеры каскада:
+* **1 панель (`128×64`):** `MATRIX_WIDTH = 128`, `MATRIX_HEIGHT = 64`, `CHAINED_CHIPS = 8` (2048 слов сдвига на строку, `ch = x / 16`).
+* **2 панели (`128×128`, по умолчанию):** `MATRIX_WIDTH = 128`, `MATRIX_HEIGHT = 128`, `CHAINED_CHIPS = 16` (Панель 1 сверху ➔ выход в вход Панели 2 снизу).
+* **4 панели (`256×128`):** `MATRIX_WIDTH = 256`, `MATRIX_HEIGHT = 128`, `CHAINED_CHIPS = 32` (4096 слов сдвига; требуется БП 5V 40–60A с отдельным питанием на каждую панель).
 
-### Быстрая прошивка через скрипт `compile_and_flash.bat`:
-В корне репозитория находится интерактивный батник:
-```cmd
-compile_and_flash.bat
+---
+
+## ⚙️ Прошивка из исходников и готовых бинарников
+
+### Вариант 1: Быстрая прошивка из исходников (`compile_and_flash.bat`)
+Запустите [compile_and_flash.bat](compile_and_flash.bat) — скрипт скомпилирует скетч через `arduino-cli` с нужными флагами и прошьёт плату по выбранному COM-порту (по умолчанию `COM11`).
+
+### Вариант 2: Arduino IDE / Arduino CLI вручную
+* **Board:** `ESP32S3 Dev Module` (`esp32:esp32:esp32s3`)
+* **USB CDC On Boot:** `Enabled` (`CDCOnBoot=cdc`)
+* **Flash Mode:** `DIO 80MHz` (`FlashMode=dio`) — *обязательно!*
+* **Flash Size:** `4MB (32Mb)` (`FlashSize=4M`)
+* **Partition Scheme:** `Default 4MB with spiffs`
+* **PSRAM:** `QSPI PSRAM` (`PSRAM=enabled`)
+
+```powershell
+& "$env:LOCALAPPDATA\Programs\Arduino IDE\resources\app\lib\backend\resources\arduino-cli.exe" compile --fqbn esp32:esp32:esp32s3:CDCOnBoot=cdc,FlashMode=dio,PSRAM=enabled,FlashSize=4M "matrix_128x128_TrueColor_Brightness_Studio"
+& "$env:LOCALAPPDATA\Programs\Arduino IDE\resources\app\lib\backend\resources\arduino-cli.exe" upload -p COM11 --fqbn esp32:esp32:esp32s3:CDCOnBoot=cdc,FlashMode=dio,PSRAM=enabled,FlashSize=4M "matrix_128x128_TrueColor_Brightness_Studio"
 ```
-Он позволяет в один клик выбрать нужную прошивку, скомпилировать её с правильными флагами PSRAM/DIO и прошить на плату.
 
+### Вариант 3: Прошивка готового `matrix_full_4MB.bin` из GitHub Releases (без IDE)
+```powershell
+python -m esptool --chip esp32s3 --port COM11 --before usb-reset --after hard-reset write-flash -z --flash-mode dio --flash-freq 80m --flash-size 4MB 0x0 matrix_full_4MB.bin
+```
+
+---
+
+## ⌨️ Команды отладки в Serial Monitor
+
+Скорость: `115200 baud`.
+* `1` — режим `101.7 Hz` (`P=1`, `dwell=2012`)
+* `2` — режим `76.85 Hz` (`P=1`, `dwell=4000`)
+* `0` / `3..8` — режим Pure-Glow 1:1 (`P=2..8`, по умолчанию `P=8` / `72.16 Hz`)
+* `9` — циклическое переключение `dwell` (`680 / 900 / 520`)
+* `r` / `n` — включить/выключить `REG11 = 0x1180` (High-Efficiency S-PWM Boost)
+* `b` — переключить режим Boost / Base; `[` / `]` — подстройка базового масштаба
+* `w` — заливка чисто белым; `a` — арт по умолчанию; `t` — градиенты RGBW; `c` — тест геометрии `1px`; `g` — сетка яркости `4×4`
+* `x` — принудительно включить Wi-Fi точку доступа AP на 120 секунд
+* `?` или `h` — справка по командам
+
+---
 ---
 
 # 🇬🇧 English Version
 
-## 📡 Quick Wi-Fi Connection & Credentials
+## 📦 Release Contents & Repository Structure
 
-When the ESP32-S3 boots up, it automatically creates a dedicated Wi-Fi access point:
-* **Network Name (SSID):** `matrix 128x128`
-* **Password:** `123456788`
-* **Web Studio Address:** **`http://192.168.4.1/`** (open in any web browser on iOS, Android, tablet, or PC)
-* **Persistence:** The **«💾 Save»** button in the Web Studio permanently writes the artwork and master brightness level to non-volatile LittleFS Flash memory.
-
----
-
-### 🤖 100% Autonomous AI Development (Zero Human Code Touched)
-> [!IMPORTANT]
-> **Every single line of source code, hardware timing calculation, register handshake sequence, and documentation in this repository was researched, written, and debugged 100% autonomously by AI (Google DeepMind Antigravity / Gemini / ChatGPT Tandem Architecture).**
-> 
-> **No human touched or manually edited any code or register bits.** The human user strictly functioned as the physical-world observer
-
----
-
-## 🌟 Key Features of Release v3.0 TrueColor Studio
-
-1. **Turbo Refresh Rate of 77 Hz (77.00 FPS):**
-   * DCLK data bus overclocked to **20.21 MHz** (`PLL160M / 8`, hardware `LCD_CAM` peripheral).
-   * Row PMOS dwell lighting window calibrated to $200.0\ \mu\text{s}$ (`DWELL_BYTES = 4000`).
-   * **Result:** Peripheral eye flicker is 100% eliminated. The display appears as a rock-solid, monolithic OLED-like image.
-
-2. **Maximum Silicon Optical Output (`REG04=0x04FF` + `REG06=0x0640`):**
-   * In-depth physical hardware experimentation revealed driver physics: the S-PWM burst was concluding prematurely, and the internal PLL GCLK multiplier compressed it when DCLK speed was increased.
-   * Pairing `REG04=0x04FF` (doubling active PWM counter window from 127 to 255) with `REG06=0x0640` (slowing internal GCLK PLL multiplier to $\times 1$ instead of $\times 3$) stretched the S-PWM photon burst across the full $200.0\ \mu\text{s}$ line window, achieving peak physical LED brightness.
-   * Analog current DAC locked to maximum 200% force current (`REG08 = 0x08FF`).
-
-3. **☀️ Hardware Screen Master Brightness Slider:**
-   * Global master slider **«Screen Brightness (5% - 100%)»** integrated into the Web Studio header.
-   * Moving the slider dynamically re-scales the 14-bit gamma lookup table via binary WebSocket opcode `0x06` — display brightness smoothly dims or brightens in real-time.
-   * Preserved across reboots in LittleFS (`/boot_bright.txt`).
-
-4. **24-bit TrueColor High-Fidelity Rendering:**
-   * Uncompressed RGB888 streaming support (WebSocket packet `0x05`, 49,155 bytes).
-   * 16.7 million visible colors with continuous tonal ramps driven by 14-bit hardware S-PWM ($16\,384$ shades per channel).
-   * Real-time image processing pipeline: Gamma ($0.40 - 2.60$), Contrast, Saturation, Sharpness (Unsharp Mask $3 \times 3$), Black Level clipping, Color Temperature, and Live Sync preview.
-
----
-
-## 📁 Repository Firmware Overview
-
-The repository provides 3 distinct, production-ready firmwares:
+All legacy firmware trials and intermediate APK builds have been removed. Only the final production codebase remains in the repository and **GitHub Releases**:
 
 ```text
-esp_wibe/
-├── matrix_128x128_TrueColor_Brightness_Studio/  <-- [FLAGSHIP v3.0] Primary release (77 Hz TrueColor)
-├── matrix_128x128_WiFi_GDMA/                    <-- [STUDIO RELEASE v2.5] 50 FPS camera-locked
-└── matrix_128x64_single/                        <-- [STANDALONE v1.0] Single panel (128x64, 99.4 FPS)
+esp32s3-qiangli-q2.5-dp3356-dp32020a/
+├── matrix_128x128_TrueColor_Brightness_Studio/  # Final ESP32-S3 Firmware (72.16 Hz Pure-Glow, AP+STA, Web Studio)
+│   ├── matrix_128x128_TrueColor_Brightness_Studio.ino
+│   ├── web_page_data.h                          # Embedded GZIP SPA web app
+│   ├── web_ui_preview.html                      # Web UI source HTML/CSS/JS
+│   ├── matrix128x128_data.h                     # Default boot artwork
+│   ├── README.md                                # Detailed firmware guide (RU/EN)
+│   └── FULL_PROJECT_REPORT_77HZ_TRUECOLOR.md    # DP3356 hardware research report
+├── android/                                     # Matrix Studio v1.7.6 Android app source (minSdk 34 / targetSdk 37)
+│   └── README.md                                # Android app architecture & build guide (RU/EN)
+├── compile_and_flash.bat                        # 1-click compile & flash batch helper
+├── HARDWARE_ARCHITECTURE_AND_PROTOCOL_GUIDE.md  # DP3356 / DP32020A / LCD_CAM protocol spec (EN/RU)
+├── ESP32_S3_SUPERMINI_CHEAT_SHEET.md            # ESP32-S3 Super Mini hardware cheat sheet (RU/EN)
+└── docs/panel_preview.jpg                       # Live 128×128 dual-panel photo
 ```
 
-### 1. `matrix_128x128_TrueColor_Brightness_Studio` (Flagship v3.0)
-* **Resolution:** $128 \times 128$ (2 cascaded panels, 16,384 pixels, 49,152 LED emitters).
-* **Refresh Rate:** **77.00 FPS / 77 Hz** (20.21 MHz DCLK, zero flicker).
-* **Engine:** Hardware LCD_CAM + GDMA on ESP32-S3 (0% CPU load for rendering).
-* **Color Depth:** 24-bit TrueColor RGB888 (16.7M colors) + 4 dithering modes (Floyd-Steinberg HD, Bayer 2x2, Bayer 4x4, 8-Color retro).
-* **Web UI:** Embedded responsive Web Studio with hardware brightness slider, drawing canvas, multi-line text engine, and photo converter.
-* **Storage:** LittleFS Flash persistence (`/boot_gray.bin`, `/boot_bright.txt`, `/boot_mode.txt`).
-* **Target Audience:** Daily standalone use as a finished consumer-grade smart matrix display.
-
-### 2. `matrix_128x128_WiFi_GDMA` (Studio Release v2.5)
-* **Resolution:** $128 \times 128$ (2 panels).
-* **Refresh Rate:** **50.00 FPS** (10.00 MHz DCLK).
-* **Specialty:** Frame rate mathematically locked to 100 Hz ripple of 50 Hz AC mains ($2 \times 50\text{ Hz}$). Beat frequency $F_{\text{beat}} = 0.00\text{ Hz}$ guarantees zero rolling dark shutter bands on video cameras even when powered by unshielded switching power supplies.
-* **Target Audience:** Studio video shoots, broadcasting, and camera benchmarking.
-
-### 3. `matrix_128x64_single` (Single Panel Standalone v1.0)
-* **Resolution:** $128 \times 64$ (1 panel).
-* **Refresh Rate:** **99.4 FPS**.
-* **Specialty:** Lightweight standalone sketch without Wi-Fi stack featuring a built-in calibration splash art.
-* **Target Audience:** Rapid hardware verification when unpacking new panels or testing cables.
+Pre-built artifacts attached to **GitHub Releases**:
+* **`MatrixStudio-1.7.6-debug.apk`** — Final Android companion app (Android 14–17, API 34–37).
+* **`matrix_full_4MB.bin`** — Merged 4MB flash image (flash directly at `0x0` via `esptool`).
+* **`matrix_128x128_TrueColor_Brightness_Studio.ino.bin`**, **`.bootloader.bin`**, **`.partitions.bin`** — Individual build images.
+* **`matrix_128x128_TrueColor_Brightness_Studio_firmware.zip`** — Archive of the complete matrix firmware source code.
 
 ---
 
-## 🛠️ How to Change the Number of Panels (1, 2, 4 Panels)
+## 📡 Quick Start: Wi-Fi, Web Studio & Home Router (AP+STA)
 
-The cascaded DP3356 driver pipeline scales flexibly:
-
-### Option A: Single Panel 128×64 (1 Module)
-1. **Physics:** 8 cascaded DP3356 ICs per row line.
-2. **Code adjustments:**
-   ```cpp
-   #define MATRIX_WIDTH      128
-   #define MATRIX_HEIGHT     64
-   #define CHAINED_CHIPS     8      // 8 chips per panel line (instead of 16)
-   ```
-3. **DMA Buffer:** 8 chips require 2048 shift bytes (instead of 4096):
-   ```cpp
-   static uint8_t s_shift_buf[ROWS][2048]; // 32 rows x 2048 bytes
-   ```
-   In the GDMA descriptor chain, `s_desc_shift_a` links directly to `s_desc_suffix`, omitting `s_desc_shift_b`.
+1. On power-up, the ESP32-S3 starts its Wi-Fi Access Point:
+   * **SSID:** `matrix 128x128`
+   * **Password:** `123456788`
+   * **Web Studio URL:** `http://192.168.4.1/`
+2. **Connecting to Your Home Router (AP+STA):**
+   * In the Android app, open **Wi-Fi → "Configure matrix network"** (or send `POST /wifi` with `ssid` and `pass` for a 2.4 GHz network).
+   * Credentials are persisted in LittleFS (`/wifi_ssid.txt`, `/wifi_pass.txt`).
+   * After connecting to the router, the AP stays open for **60 seconds** (so the app can discover the LAN IP) and then turns off automatically to keep the ESP32-S3 cool.
+   * If the home Wi-Fi drops, the AP automatically comes back. You can also force-enable the AP for 120 s anytime by sending **`x`** over Serial.
+3. **Non-Volatile Persistence (LittleFS):**
+   * Pressing **«💾 Save»** (WebSocket `0x03`) safely pauses GDMA during SPI Flash writes and saves `/boot_rgb888.bin` (49,152 B), `/boot_mode.txt`, and `/boot_bright.txt`.
 
 ---
 
-### Option B: Dual Panels 128×128 (Default Configuration)
-* 2 panels ($128 \times 64$ each) arranged vertically (Panel 1 on top, Panel 2 on bottom).
-* Ribbon cable from ESP32 connects to **INPUT of Panel 1**. Output of Panel 1 connects to **INPUT of Panel 2**.
-* In code:
-   ```cpp
-   #define MATRIX_WIDTH      128
-   #define MATRIX_HEIGHT     128
-   #define CHAINED_CHIPS     16     // 8 chips Panel 2 + 8 chips Panel 1
-   ```
-   Row shift payload: $16 \text{ chips} \times 16 \text{ channels} \times 16 \text{ bits} = 4096\text{ bytes}$ per row (2 GDMA descriptors of 2048 bytes each).
+## 📱 Android App: Matrix Studio v1.7.6
+
+Native companion app for **Android 14–17 (`minSdk = 34`, `targetSdk = 37`)**:
+* **Connection Probe & Diagnostics:** Checks `192.168.4.1` or any saved LAN IP, handles Android 16–17 `ACCESS_LOCAL_NETWORK` permission, and exports copyable diagnostic reports.
+* **Local Image Library:** Supports PNG, JPG, WebP, GIF, BMP (up to 20 MB), automatic EXIF orientation, 128×128 letterboxing, LED sharpness/saturation tuning, and 1-tap WebSocket `0x05` push (up to 12-frame queue).
+* **AP+STA Wi-Fi Provisioning Wizard:** Polls `GET /status`, posts credentials to `POST /wifi`, and saves the assigned LAN IP as a device entry.
+* **Embedded Fullscreen Web Studio:** Hosts the onboard Web UI inside the app and hooks outgoing frames so creations can be saved directly to the phone library.
+
+See [android/README.md](android/README.md) for full details.
 
 ---
 
-### Option C: Quad Panels 256×128 (Wide Display Wall)
-* 2 top panels arranged horizontally, 2 bottom panels arranged beneath them.
-* In daisy-chain topology `CHAINED_CHIPS = 32`:
-   ```cpp
-   #define MATRIX_WIDTH      256
-   #define MATRIX_HEIGHT     128
-   #define CHAINED_CHIPS     32
-   ```
-   Row shift payload: $32 \times 16 \times 16 = 8192\text{ bytes}$ (4 descriptors of 2048 bytes). DCLK should run at 20–25 MHz to maintain high refresh rate.
-   **Power:** Quad panels require a **5V 40A–60A power supply** with dedicated 2.5 mm² power feeds to each panel.
+## 🌟 Key Features of Firmware v3.1 Pure-Glow
+
+1. **16-Bit `LCD_CAM + Ping-Pong GDMA` Engine (20.00 MHz):**
+   * Drives **all** display signals synchronously from a single 16-bit parallel `i80` bus (`lcd_2byte_en = 1`): `R1/G1/B1/R2/G2/B2` (`bits 0..5`), `LAT` (`bit 6`), `OE` (`bit 7`), `DCK/A` (`bit 8`), and `DIN/C` (`bit 9`).
+   * Uses Ping-Pong DMA bank refilling (`1` IRQ per row swap) for zero-jitter refresh even under heavy Wi-Fi traffic.
+2. **Pure-Glow 1:1 Default Scan (`72.16 Hz`, `P = 8`):**
+   * Executes **1 shift pass + 7 Pure-Glow 1:1 passes** (`dwell = 520` clocks, `REG11 = 0x1180`) with strict 1:1 lock between `OE` and `DP32020A` row stepping.
+   * Serial console also supports switching to **76.85 Hz (`2`)** or **101.7 Hz (`1`)** on the fly.
+3. **Peak DP3356 Optical Output + Live Brightness + Boost:**
+   * `REG04 = 0x04FF` (255 PWM window), `REG06 = 0x0640` (GCLK PLL $\times 1$), `REG08 = 0x08FF` (200% analog current DAC).
+   * Global **Screen Brightness (5%–100%)** slider (WebSocket `0x06`) dynamically recomputes the 14-bit **Gamma 2.4** LUT.
+   * Hardware **Boost** toggle (WebSocket `0x07`) and single-source-of-truth 24-bit RGB888 framebuffer in PSRAM.
+4. **3 Web Studio Modes:**
+   * **Draw:** 1px pen, 1–12 px brush, eraser, flood fill, eyedropper, mirror, clear.
+   * **Text:** Word wrap, alignment, outline, font & color controls.
+   * **Image:** 14-bit TrueColor, Floyd-Steinberg HD, Bayer 2×2 / 4×4, 8-Color, brightness, contrast, gamma `0.40–2.60`, saturation, `3×3` sharpness, black level, color temperature, and Live Sync preview.
 
 ---
 
-## 🔌 Wiring & HUB75 Pinout (HUB75 ➔ ESP32-S3 Super Mini)
+## 🔌 HUB75 ➔ ESP32-S3 Super Mini Pinout
 
-| HUB75 Pin | Signal | Description | ESP32-S3 Pin | Notes |
+| HUB75 Pin | Signal | Function | ESP32-S3 GPIO | Notes |
 | :---: | :---: | :--- | :---: | :--- |
-| **Pin 1** | **R1** | Red data (Top half) | **GPIO 4** | Parallel data line |
-| **Pin 2** | **G1** | Green data (Top half) | **GPIO 5** | Parallel data line |
-| **Pin 3** | **B1** | Blue data (Top half) | **GPIO 6** | Parallel data line |
-| **Pin 4** | **GND** | Ground | **GND** | Common ground with PSU |
-| **Pin 5** | **R2** | Red data (Bottom half) | **GPIO 7** | Parallel data line |
-| **Pin 6** | **G2** | Green data (Bottom half) | **GPIO 15** | Parallel data line |
-| **Pin 7** | **B2** | Blue data (Bottom half) | **GPIO 16** | Parallel data line |
-| **Pin 8** | **GND** | Ground | **GND** | Common ground with PSU |
-| **Pin 9** | **A** | DP32020A: Row Clock & Blanking (**DCK**) | **GPIO 18** | Blanking & PMOS shift |
-| **Pin 10** | **B** | DP32020A: Config Clock (**BK/RCK**) | **GPIO 8** | Tied permanently LOW |
-| **Pin 11** | **C** | DP32020A: Row Serial Data (**DIN**) | **GPIO 3** | Row 0 frame marker |
-| **Pin 12** | **GND** | Ground | **GND** | Common ground with PSU |
-| **Pin 13** | **CLK** | DP3356: Shift Clock (**DCLK**) | **GPIO 41** | 20.21 MHz LCD_CAM PCLK |
-| **Pin 14** | **LAT** | DP3356: Latch Enable (**LE**) | **GPIO 40** | Latch / VSYNC pulse |
-| **Pin 15** | **OE** | DP3356: Row Switch Trigger (**ROW**) | **GPIO 2** | Triggers S-PWM cycle |
-| **Pin 16** | **GND** | Ground | **GND** | Common ground with PSU |
+| **Pin 1** | **R1** | Red (Top half) | **GPIO 4** | LCD_CAM Bit 0 |
+| **Pin 2** | **G1** | Green (Top half) | **GPIO 5** | LCD_CAM Bit 1 |
+| **Pin 3** | **B1** | Blue (Top half) | **GPIO 6** | LCD_CAM Bit 2 |
+| **Pin 4** | **GND** | Ground | **GND** | Common ground with 5V PSU |
+| **Pin 5** | **R2** | Red (Bottom half) | **GPIO 7** | LCD_CAM Bit 3 |
+| **Pin 6** | **G2** | Green (Bottom half) | **GPIO 15** | LCD_CAM Bit 4 |
+| **Pin 7** | **B2** | Blue (Bottom half) | **GPIO 16** | LCD_CAM Bit 5 |
+| **Pin 8** | **GND** | Ground | **GND** | Connected to GND plane on Qiangli PCB! |
+| **Pin 9** | **A** | DP32020A **DCK** (Row clock & blanking) | **GPIO 18** | LCD_CAM Bit 8 |
+| **Pin 10** | **B** | DP32020A **BK/RCK** | **GPIO 8** | Constant LOW |
+| **Pin 11** | **C** | DP32020A **DIN** (Row 0 marker) | **GPIO 3** | LCD_CAM Bit 9 |
+| **Pin 12** | **GND** | Ground | **GND** | Connected to GND plane on Qiangli PCB! |
+| **Pin 13** | **CLK** | DP3356 **DCLK** (20.00 MHz) | **GPIO 41** | LCD_PCLK |
+| **Pin 14** | **LAT** | DP3356 **LE** (Latch / VSYNC) | **GPIO 40** | LCD_CAM Bit 6 |
+| **Pin 15** | **OE** | DP3356 **ROW** (S-PWM trigger) | **GPIO 2** | LCD_CAM Bit 7 |
+| **Pin 16** | **GND** | Ground | **GND** | Common ground with 5V PSU |
 
-> ⚠️ **CRITICAL WARNING:** **GPIO 42 (MTMS)** on ESP32-S3 is an SoC hardware strapping pin. It **must NEVER be connected to any HUB75 pin**, or the board will hang on power-on in JTAG mode.
+> ⚠️ **CRITICAL HARDWARE WARNINGS:**
+> 1. **Never connect GPIO 42 (MTMS)** to the HUB75 connector — it is an ESP32-S3 strapping pin and Qiangli Q2.5 Pro Pins 8 & 12 are tied to `GND`.
+> 2. **Always use `FlashMode=dio` (DIO 80MHz)** — the XMC flash on ESP32-S3 Super Mini panics with `ets_loader.c 78` under QIO.
 
 ---
 
-## ⚙️ Build and Flash Settings
+## 🛠️ Scaling to 1, 2, or 4 Panels
 
-### Arduino IDE Board Settings:
-* **Board:** `ESP32S3 Dev Module`
-* **USB CDC On Boot:** **`Enabled`** *(Mandatory for native USB serial connectivity)*
-* **Flash Mode:** **`DIO 80MHz`** *(Mandatory! QIO causes `ets_loader.c 78` panic)*
-* **Flash Size:** `4MB (32Mb)`
-* **Partition Scheme:** `Default 4MB with spiffs (1.2MB APP / 1.5MB SPIFFS/LittleFS)`
-* **PSRAM:** **`QSPI PSRAM`** *(Mandatory for TrueColor double-buffering)*
-* **CPU Frequency:** `240MHz`
+Adjust the constants at the top of `matrix_128x128_TrueColor_Brightness_Studio.ino`:
+* **1 Panel (`128×64`):** `MATRIX_WIDTH = 128`, `MATRIX_HEIGHT = 64`, `CHAINED_CHIPS = 8` (2048 shift words/row, `ch = x / 16`).
+* **2 Panels (`128×128`, default):** `MATRIX_WIDTH = 128`, `MATRIX_HEIGHT = 128`, `CHAINED_CHIPS = 16` (Panel 1 top ➔ Panel 2 bottom).
+* **4 Panels (`256×128`):** `MATRIX_WIDTH = 256`, `MATRIX_HEIGHT = 128`, `CHAINED_CHIPS = 32` (4096 shift words/row; use a 5V 40–60A PSU with dedicated power feeds per panel).
 
-### 1-Click Flashing via `compile_and_flash.bat`:
-Run the batch helper in the repository root:
-```cmd
-compile_and_flash.bat
+---
+
+## ⚙️ Building & Flashing (Source or Prebuilt Binaries)
+
+### Option 1: 1-Click Script (`compile_and_flash.bat`)
+Run [compile_and_flash.bat](compile_and_flash.bat) and enter your COM port (default `COM11`).
+
+### Option 2: Arduino IDE / CLI
+* **Board:** `ESP32S3 Dev Module` (`esp32:esp32:esp32s3`)
+* **USB CDC On Boot:** `Enabled` (`CDCOnBoot=cdc`)
+* **Flash Mode:** `DIO 80MHz` (`FlashMode=dio`) — *Mandatory!*
+* **Flash Size:** `4MB (32Mb)` (`FlashSize=4M`)
+* **Partition Scheme:** `Default 4MB with spiffs`
+* **PSRAM:** `QSPI PSRAM` (`PSRAM=enabled`)
+
+```powershell
+& "$env:LOCALAPPDATA\Programs\Arduino IDE\resources\app\lib\backend\resources\arduino-cli.exe" compile --fqbn esp32:esp32:esp32s3:CDCOnBoot=cdc,FlashMode=dio,PSRAM=enabled,FlashSize=4M "matrix_128x128_TrueColor_Brightness_Studio"
+& "$env:LOCALAPPDATA\Programs\Arduino IDE\resources\app\lib\backend\resources\arduino-cli.exe" upload -p COM11 --fqbn esp32:esp32:esp32s3:CDCOnBoot=cdc,FlashMode=dio,PSRAM=enabled,FlashSize=4M "matrix_128x128_TrueColor_Brightness_Studio"
 ```
-It prompts you to choose the target firmware, compiles it with the exact DIO/PSRAM/CDC flags, and uploads directly to the connected ESP32-S3 on COM11.
+
+### Option 3: Flash Prebuilt `matrix_full_4MB.bin` from GitHub Releases
+```powershell
+python -m esptool --chip esp32s3 --port COM11 --before usb-reset --after hard-reset write-flash -z --flash-mode dio --flash-freq 80m --flash-size 4MB 0x0 matrix_full_4MB.bin
+```
 
 ---
 
-## 📄 Additional Documentation
-* [FULL_PROJECT_REPORT_77HZ_TRUECOLOR.md](file:///c:/Users/Liga.inc/Desktop/esp_wibe/matrix_128x128_TrueColor_Brightness_Studio/FULL_PROJECT_REPORT_77HZ_TRUECOLOR.md) — Comprehensive technical report on DP3356 register physics, Kimi trials, and 77 Hz tuning.
-* [ESP32_S3_SUPERMINI_CHEAT_SHEET.md](file:///c:/Users/Liga.inc/Desktop/esp_wibe/ESP32_S3_SUPERMINI_CHEAT_SHEET.md) — ESP32-S3 Super Mini hardware cheat sheet (boot panic fixes, pinout, upload resets).
-* [matrix_128x128_TrueColor_Brightness_Studio/README.md](file:///c:/Users/Liga.inc/Desktop/esp_wibe/matrix_128x128_TrueColor_Brightness_Studio/README.md) — TrueColor Studio firmware details.
+## ⌨️ Serial Console Commands
+
+Baud rate: `115200`.
+* `1` — `101.7 Hz` (`P=1`, `dwell=2012`)
+* `2` — `76.85 Hz` (`P=1`, `dwell=4000`)
+* `0` / `3..8` — Pure-Glow 1:1 (`P=2..8`, default `P=8` / `72.16 Hz`)
+* `9` — Cycle dwell (`680 / 900 / 520`)
+* `r` / `n` — Enable/disable `REG11 = 0x1180` (High-Efficiency S-PWM Boost)
+* `b` — Toggle Boost / Base; `[` / `]` — adjust base scale
+* `w` — Solid White; `a` — Default Artwork; `t` — RGBW Gradient; `c` — `1px` Geometry Test; `g` — `4×4` Brightness Grid
+* `x` — Force-enable Wi-Fi AP for 120 seconds
+* `?` / `h` — Print command help
 
 ---
+
+## 📚 Дополнительная документация / Additional Documentation
+
+* [matrix_128x128_TrueColor_Brightness_Studio/README.md](matrix_128x128_TrueColor_Brightness_Studio/README.md) — Подробная документация прошивки / Firmware guide (RU/EN)
+* [android/README.md](android/README.md) — Документация Android-приложения Matrix Studio v1.7.6 / Android companion app guide (RU/EN)
+* [HARDWARE_ARCHITECTURE_AND_PROTOCOL_GUIDE.md](HARDWARE_ARCHITECTURE_AND_PROTOCOL_GUIDE.md) — Спецификация DP3356, DP32020A и LCD_CAM / Hardware & protocol specification (EN/RU)
+* [ESP32_S3_SUPERMINI_CHEAT_SHEET.md](ESP32_S3_SUPERMINI_CHEAT_SHEET.md) — Шпаргалка по ESP32-S3 Super Mini / ESP32-S3 Super Mini cheat sheet (RU/EN)
+* [matrix_128x128_TrueColor_Brightness_Studio/FULL_PROJECT_REPORT_77HZ_TRUECOLOR.md](matrix_128x128_TrueColor_Brightness_Studio/FULL_PROJECT_REPORT_77HZ_TRUECOLOR.md) — Инженерный отчёт об исследовании DP3356 / DP3356 engineering report

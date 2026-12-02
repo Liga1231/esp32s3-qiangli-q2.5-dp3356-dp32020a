@@ -171,28 +171,24 @@ OE    ________________________________________|~~~~~~~~~~~~~~~~~~~~~~~~~~~~|__ (
 
 ---
 
-## 7. ESP32-S3 Hardware Acceleration (LCD_CAM + GDMA)
+## 7. ESP32-S3 Hardware Acceleration (16-Bit LCD_CAM + Ping-Pong GDMA)
 
-CPU bit-banging 4096 clocks at 20 MHz requires 100% of both Xtensa cores and fails under Wi-Fi load. The ESP32-S3's hardware **LCD_CAM** peripheral in conjunction with **GDMA** provides an autonomous hardware engine.
+CPU bit-banging 4096 clocks at 20 MHz requires 100% of both Xtensa cores and fails under Wi-Fi load. The ESP32-S3's hardware **LCD_CAM** peripheral in **16-bit parallel i80 mode** (`lcd_2byte_en = 1`) combined with **Ping-Pong GDMA** provides an autonomous, zero-jitter hardware engine.
 
 ### How it Works:
-1. **LCD_CAM 8-bit Parallel Bus (i80 mode):**
-   - The parallel transmitter outputs an 8-bit byte on every clock tick of `LCD_PCLK (PIN_CLK 41)`.
-   - Data lines are mapped via GPIO Matrix:
-     - `Bit 0` $\to$ `PIN_R1` (GPIO 4)
-     - `Bit 1` $\to$ `PIN_G1` (GPIO 5)
-     - `Bit 2` $\to$ `PIN_B1` (GPIO 6)
-     - `Bit 3` $\to$ `PIN_R2` (GPIO 7)
-     - `Bit 4` $\to$ `PIN_G2` (GPIO 15)
-     - `Bit 5` $\to$ `PIN_B2` (GPIO 16)
-2. **Frequency Generation:**
-   - Source: Internal `PLL160M` (160 MHz).
-   - Divider: `lcd_clkm_div_num = 8`, `lcd_clkcnt_n = 0`.
-   - Result: $F_{\text{PCLK}} = \frac{160\text{ MHz}}{8} = \mathbf{20.21\text{ MHz}}$ on GPIO 41.
-3. **Autonomous Circular GDMA Ring:**
-   - Memory buffers are linked in a continuous circular loop of DMA descriptors in internal SRAM.
-   - Once started via `gdma_start()`, GDMA streams frame buffers endlessly from memory to `LCD_CAM` with **0% CPU rendering overhead**.
-   - The CPU is 100% idle for display tasks, allowing full compute power for Wi-Fi SoftAP, WebSockets, and 24-bit TrueColor gamma processing.
+1. **LCD_CAM 16-bit Parallel Bus (`i80` mode):**
+   - Each 16-bit word outputs all RGB and control lines synchronously on every tick of `LCD_PCLK (PIN_CLK 41)` at **20.00 MHz** (`PLL160M / 8`):
+     - `Bit 0..5` $\to$ `R1, G1, B1, R2, G2, B2` (`GPIO 4, 5, 6, 7, 15, 16`)
+     - `Bit 6` $\to$ `LAT / LE` (`GPIO 40`)
+     - `Bit 7` $\to$ `OE / ROW` (`GPIO 2`)
+     - `Bit 8` $\to$ `A / DCK` (`GPIO 18`)
+     - `Bit 9` $\to$ `C / DIN` (`GPIO 3`)
+2. **Pure-Glow 1:1 Multi-Pass Engine (`72.16 Hz` Default, `P = 8`):**
+   - Each frame executes **1 data shift + glow pass** followed by **7 static zero-ISR Pure-Glow 1:1 passes** (`dwell = 520` clocks, `REG11 = 0x1180`) with strict 1:1 lock between `OE` and `DP32020A` row stepping.
+   - Ping-Pong GDMA (`2` internal DMA banks) raises only 1 interrupt per row bank-swap, guaranteeing rock-solid refresh even during Wi-Fi / WebSocket traffic and LittleFS Flash writes.
+3. **WebSocket & HTTP Control Plane:**
+   - WebSocket `/ws` binary opcodes: `0x01` (1px), `0x02` (1-bit legacy), `0x03` (LittleFS save), `0x05` (24-bit RGB888, 49,155 B), `0x06` (5–100% hardware brightness), `0x07` (Base/Boost toggle).
+   - HTTP AP+STA endpoints: `GET /` (gzip Web Studio), `GET /status` (JSON state), `POST /wifi` (`ssid`, `pass`), `POST /wifi/clear`.
 
 ---
 
@@ -366,12 +362,13 @@ const uint16_t DP3356_CONFIG_REGS[13] = {
 
 ---
 
-## 7. Аппаратное ускорение на ESP32-S3 (LCD_CAM + GDMA)
+## 7. Аппаратное ускорение на ESP32-S3 (16-бит LCD_CAM + Ping-Pong GDMA)
 
-* Вывод 4096 байт на строку 32 раза за кадр при 77 FPS требует тактовой частоты свыше $20\text{ МГц}$.
-* Программный ногодрыг (Bit-Banging) на такой скорости загружает оба ядра процессора на 100% и зависает при работе Wi-Fi.
-* **Аппаратное решение:** В прошивке задействован встроенный блок **LCD_CAM** (режим 8-битной параллельной шины i80) и контроллер прямого доступа к памяти **GDMA**.
-* Кольцевой буфер дескрипторов GDMA циклически транслирует пиксели из оперативной памяти прямо в ножки GPIO без участия CPU. **Нагрузка на процессор составляет 0%**.
+* Вывод 4096 слов на строку при частоте 20 МГц программным битовым перебором загружает оба ядра и срывается под нагрузкой Wi-Fi.
+* **Аппаратное решение (v3.1):** В финальной прошивке задействован **16-битный режим `LCD_CAM i80`** (`lcd_2byte_en = 1`, `20.00 МГц` = `PLL160M / 8`) и **Ping-Pong GDMA**.
+* В каждом 16-битном слове синхронно передаются как цвета `R1..B2` (`биты 0..5`), так и управляющие линии `LAT` (`бит 6`), `OE` (`бит 7`), `DCK/A` (`бит 8`) и `DIN/C` (`бит 9`).
+* Режим по умолчанию — **Pure-Glow 1:1 (`72.16 Гц`, `P = 8`, `dwell = 520`, `REG11 = 0x1180`)**: 1 проход сдвига + 7 статических проходов свечения с 1 прерыванием на банк строки.
+* Протокол управления: WebSocket `/ws` (`0x01`, `0x02`, `0x03`, `0x05` RGB888, `0x06` яркость, `0x07` Boost) и HTTP AP+STA (`GET /`, `GET /status`, `POST /wifi`, `POST /wifi/clear`).
 
 ---
 
@@ -384,7 +381,7 @@ const uint16_t DP3356_CONFIG_REGS[13] = {
 * `GPIO 7` $\to$ **R2**
 * `GPIO 15` $\to$ **G2**
 * `GPIO 16` $\to$ **B2**
-* `GPIO 41` $\to$ **CLK** (Тактовый сигнал 20.21 МГц LCD_PCLK)
+* `GPIO 41` $\to$ **CLK** (Тактовый сигнал 20.00 МГц `LCD_PCLK`)
 * `GPIO 40` $\to$ **LAT** (Защелка данных LE)
 * `GPIO 2` $\to$ **OE** (Строб запуска S-PWM)
 * `GPIO 18` $\to$ **A** (Тактирование сдвига строк DCK)
@@ -401,5 +398,6 @@ const uint16_t DP3356_CONFIG_REGS[13] = {
 ## 9. Готовый шаблон кода для AI-агентов
 
 Для мгновенной интеграции в новые проекты используйте готовые проверенные константы инициализации и распиновки из репозитория:
-* **Флагманский исходный код:** [matrix_128x128_TrueColor_Brightness_Studio.ino](file:///c:/Users/Liga.inc/Desktop/esp_wibe/matrix_128x128_TrueColor_Brightness_Studio/matrix_128x128_TrueColor_Brightness_Studio.ino)
-* **Готовый батник сборки:** [compile_and_flash.bat](file:///c:/Users/Liga.inc/Desktop/esp_wibe/compile_and_flash.bat)
+* **Флагманский исходный код:** [matrix_128x128_TrueColor_Brightness_Studio.ino](matrix_128x128_TrueColor_Brightness_Studio/matrix_128x128_TrueColor_Brightness_Studio.ino)
+* **Android-приложение (v1.7.6):** [android/README.md](android/README.md)
+* **Готовый батник сборки:** [compile_and_flash.bat](compile_and_flash.bat)

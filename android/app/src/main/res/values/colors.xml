@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="app_background">#0C0E13</color>
+    <color name="app_surface">#15181E</color>
+    <color name="app_popover">#171A21</color>
+    <color name="app_primary">#61E4F5</color>
+    <color name="app_on_primary">#0E121B</color>
+    <color name="app_secondary">#1E222A</color>
+    <color name="app_muted">#1C1F26</color>
+    <color name="app_text">#F3F4F7</color>
+    <color name="app_text_muted">#9298A5</color>
+    <color name="app_stroke">#272C35</color>
+    <color name="app_destructive">#EF7B7B</color>
+    <color name="app_ok">#77DAB1</color>
+    <color name="app_warn">#FABA61</color>
+    <color name="app_led_violet">#9791EE</color>
+    <color name="app_led_pink">#F278AB</color>
+    <color name="web_background">#000000</color>
+
+    <color name="app_stroke_40">#66272C35</color>
+    <color name="app_stroke_50">#80272C35</color>
+    <color name="app_stroke_70">#B3272C35</color>
+    <color name="app_background_50">#800C0E13</color>
+    <color name="app_background_80">#CC0C0E13</color>
+    <color name="app_background_92">#EB0C0E13</color>
+    <color name="app_background_96">#F50C0E13</color>
+    <color name="app_secondary_30">#4D1E222A</color>
+    <color name="app_secondary_40">#661E222A</color>
+    <color name="app_text_80">#CCF3F4F7</color>
+    <color name="app_text_muted_50">#809298A5</color>
+
+    <color name="app_primary_035">#0961E4F5</color>
+    <color name="app_primary_045">#0C61E4F5</color>
+    <color name="app_primary_05">#0D61E4F5</color>
+    <color name="app_primary_08">#1461E4F5</color>
+    <color name="app_primary_09">#1761E4F5</color>
+    <color name="app_primary_10">#1A61E4F5</color>
+    <color name="app_primary_12">#1F61E4F5</color>
+    <color name="app_primary_18">#2E61E4F5</color>
+    <color name="app_primary_20">#3361E4F5</color>
+    <color name="app_primary_30">#4D61E4F5</color>
+    <color name="app_primary_45">#7361E4F5</color>
+    <color name="app_primary_70">#B361E4F5</color>
+
+    <color name="app_ok_08">#1477DAB1</color>
+    <color name="app_ok_10">#1A77DAB1</color>
+    <color name="app_ok_12">#1F77DAB1</color>
+    <color name="app_ok_35">#5977DAB1</color>
+    <color name="app_ok_80">#CC77DAB1</color>
+    <color name="app_warn_08">#14FABA61</color>
+    <color name="app_warn_09">#17FABA61</color>
+    <color name="app_warn_12">#1FFABA61</color>
+    <color name="app_warn_30">#4DFABA61</color>
+    <color name="app_destructive_05">#0DEF7B7B</color>
+    <color name="app_destructive_08">#14EF7B7B</color>
+    <color name="app_destructive_10">#1AEF7B7B</color>
+    <color name="app_destructive_35">#59EF7B7B</color>
+    <color name="ic_launcher_background">#0C0E13</color>
+</resources>

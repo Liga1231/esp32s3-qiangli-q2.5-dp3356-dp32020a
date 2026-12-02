@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/bg_dialog"
+    android:scrollbars="none">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_dialog"
+        android:orientation="vertical"
+        android:padding="24dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/dialog_wifi_config_title"
+                android:textColor="@color/app_text"
+                android:textSize="@dimen/text_dialog_title"
+                android:textStyle="bold" />
+
+            <ImageView
+                android:id="@+id/wifi_config_close"
+                android:layout_width="@dimen/touch_target"
+                android:layout_height="@dimen/touch_target"
+                android:background="@drawable/bg_icon_action"
+                android:contentDescription="@string/action_close"
+                android:padding="13dp"
+                android:src="@drawable/ic_close"
+                android:tint="@color/app_text_muted" />
+        </LinearLayout>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="3dp"
+            android:text="@string/dialog_wifi_config_description"
+            style="@style/Text.MatrixStudio.Description" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:background="@drawable/bg_inline_notice"
+            android:drawablePadding="9dp"
+            android:gravity="top"
+            android:lineSpacingExtra="4dp"
+            android:padding="13dp"
+            android:text="@string/wifi_config_note"
+            android:textColor="@color/app_text_muted"
+            android:textSize="@dimen/text_description"
+            android:drawableStart="@drawable/ic_info"
+            android:drawableTint="@color/app_primary" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="18dp"
+            android:layout_marginBottom="8dp"
+            android:text="@string/wifi_config_ssid_label"
+            android:textColor="@color/app_text_muted"
+            android:textSize="12sp" />
+
+        <EditText
+            android:id="@+id/wifi_config_ssid"
+            android:layout_width="match_parent"
+            android:layout_height="50dp"
+            android:background="@drawable/bg_input"
+            android:hint="@string/wifi_config_ssid_hint"
+            android:importantForAutofill="no"
+            android:inputType="text"
+            android:maxLength="32"
+            android:maxLines="1"
+            android:paddingStart="14dp"
+            android:paddingEnd="14dp"
+            android:textColor="@color/app_text"
+            android:textColorHint="@color/app_text_muted"
+            android:textSize="15sp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:layout_marginBottom="8dp"
+            android:text="@string/wifi_config_password_label"
+            android:textColor="@color/app_text_muted"
+            android:textSize="12sp" />
+
+        <EditText
+            android:id="@+id/wifi_config_password"
+            android:layout_width="match_parent"
+            android:layout_height="54dp"
+            android:background="@drawable/bg_input"
+            android:hint="@string/wifi_config_password_hint"
+            android:importantForAutofill="no"
+            android:inputType="textPassword"
+            android:maxLength="63"
+            android:maxLines="1"
+            android:paddingStart="14dp"
+            android:paddingEnd="14dp"
+            android:textColor="@color/app_text"
+            android:textColorHint="@color/app_text_muted"
+            android:textSize="15sp" />
+
+        <TextView
+            android:id="@+id/wifi_config_status"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:lineSpacingExtra="3dp"
+            android:textColor="@color/app_text_muted"
+            android:textSize="12sp"
+            android:visibility="gone" />
+
+        <Button
+            android:id="@+id/wifi_config_connect_button"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:text="@string/wifi_config_connect"
+            style="@style/Button.MatrixStudio.Primary" />
+
+        <Button
+            android:id="@+id/wifi_config_add_lan_button"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/wifi_config_add_lan_button"
+            android:visibility="gone"
+            style="@style/Button.MatrixStudio.Secondary" />
+
+        <Button
+            android:id="@+id/wifi_config_open_settings"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/wifi_config_open_settings"
+            style="@style/Button.MatrixStudio.Secondary" />
+    </LinearLayout>
+</ScrollView>

@@ -646,6 +646,31 @@
         }
         .brightness-control { flex: 1; min-width: 100px; }
         .brightness-scale { display: flex; justify-content: space-between; margin-top: 3px; color: #687587; font-size: 0.62rem; }
+        .btn-boost {
+            flex: 0 0 auto;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            min-height: 40px;
+            padding: 8px 14px;
+            border: 1px solid #354152;
+            border-radius: 10px;
+            background: #141a22;
+            color: #b7c4d4;
+            font-size: 0.78rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.18s ease;
+            white-space: nowrap;
+        }
+        .btn-boost:hover { border-color: var(--accent); color: var(--accent); }
+        .btn-boost.active {
+            border-color: #f59e0b;
+            background: linear-gradient(135deg, rgba(245, 158, 11, 0.22), rgba(239, 68, 68, 0.16));
+            color: #fbbf24;
+            box-shadow: 0 0 18px rgba(245, 158, 11, 0.25);
+        }
 
         input[type="range"] {
             height: 5px;
@@ -923,7 +948,7 @@
                 <span class="eyebrow">LED control console</span>
                 <span class="brand-title">Matrix Studio</span>
             </div>
-            <span class="brand-badge">128 × 128&nbsp;&nbsp;·&nbsp;&nbsp;77 HZ</span>
+            <span class="brand-badge">128 × 128&nbsp;&nbsp;·&nbsp;&nbsp;72 HZ</span>
         </div>
         <div class="status-badge" id="connectionBadge" role="status" aria-live="polite">
             <div class="status-dot"></div>
@@ -1281,8 +1306,8 @@
     </div>
 
     <footer class="app-footer">
-        <span>ESP32-S3 · LCD_CAM · GDMA</span>
-        <span>20 MHz DCLK · 14-bit S-PWM · 77 Hz</span>
+        <span>ESP32-S3 · 16-BIT LCD_CAM · GDMA</span>
+        <span>20 MHz DCLK · 14-bit S-PWM · 72 Hz</span>
     </footer>
 
     <div class="toast" id="toastMsg"></div>
@@ -1323,11 +1348,8 @@
 
             ws.onopen = () => {
                 document.body.classList.add('is-connected');
-                document.getElementById('wsStatus').textContent = "Подключено · 77 Hz";
+                document.getElementById('wsStatus').textContent = "Подключено · 72 Hz";
                 showToast("Экран ESP32-S3 подключён");
-                const curBrightness = parseInt(screenBrightnessSlider.value) || 100;
-                const pkt = new Uint8Array([0x06, curBrightness]);
-                ws.send(pkt.buffer);
             };
 
             ws.onmessage = (event) => {
@@ -1340,6 +1362,13 @@
                         const bootMode = event.data.split(':')[1].trim();
                         if (bootMode && !sessionStorage.getItem('user_switched_mode')) {
                             selectMode(bootMode);
+                        }
+                    } else if (event.data.startsWith('BOOT_BRIGHT:')) {
+                        const b = parseInt(event.data.split(':')[1].trim(), 10);
+                        if (!isNaN(b) && b >= 5 && b <= 100) {
+                            screenBrightnessSlider.value = b;
+                            screenBrightnessVal.textContent = b + '%';
+                            localStorage.setItem('matrix_screen_brightness', String(b));
                         }
                     }
                 }
@@ -1358,11 +1387,13 @@
 
         initWebSocket();
 
+        let toastTimer = null;
         function showToast(msg) {
             const toast = document.getElementById('toastMsg');
             toast.textContent = msg;
             toast.style.display = 'block';
-            setTimeout(() => { toast.style.display = 'none'; }, 2200);
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => { toast.style.display = 'none'; }, 2200);
         }
 
         // ==================== MODE SWITCHER ====================
@@ -1534,9 +1565,11 @@
             const clientY = e.touches ? e.touches[0].clientY : e.clientY;
             const scaleX = MATRIX_WIDTH / rect.width;
             const scaleY = MATRIX_HEIGHT / rect.height;
+            const rawX = Math.floor((clientX - rect.left) * scaleX);
+            const rawY = Math.floor((clientY - rect.top) * scaleY);
             return {
-                x: Math.floor((clientX - rect.left) * scaleX),
-                y: Math.floor((clientY - rect.top) * scaleY)
+                x: Math.max(0, Math.min(MATRIX_WIDTH - 1, rawX)),
+                y: Math.max(0, Math.min(MATRIX_HEIGHT - 1, rawY))
             };
         }
 
@@ -1546,31 +1579,47 @@
             dCtx.fillRect(x, y, 1, 1);
         }
 
+        let liveStrokeTimer = null;
+        function scheduleLiveCanvasSync() {
+            if (liveStrokeTimer) return;
+            liveStrokeTimer = setTimeout(() => {
+                liveStrokeTimer = null;
+                sendFullCanvas();
+            }, 60);
+        }
+
         function drawAt(x, y) {
+            let size = 1;
+            let drawCol = currentColor;
             if (currentTool === 'eraser') {
-                const esize = parseInt(eraserSizeSelect.value, 10);
-                if (esize === 1) {
-                    drawPixel(x, y, '#000000');
+                size = parseInt(eraserSizeSelect.value, 10);
+                drawCol = '#000000';
+                if (size === 1) {
+                    drawPixel(x, y, drawCol);
                 } else {
-                    const half = Math.floor(esize / 2);
-                    dCtx.fillStyle = '#000000';
-                    dCtx.fillRect(x - half, y - half, esize, esize);
+                    const half = Math.floor(size / 2);
+                    dCtx.fillStyle = drawCol;
+                    dCtx.fillRect(x - half, y - half, size, size);
                 }
             } else if (currentTool === 'pen') {
-                drawPixel(x, y, currentColor);
+                drawPixel(x, y, drawCol);
             } else if (currentTool === 'brush') {
-                const bsize = parseInt(brushSizeSelect.value, 10);
-                if (bsize === 1) {
-                    drawPixel(x, y, currentColor);
+                size = parseInt(brushSizeSelect.value, 10);
+                if (size === 1) {
+                    drawPixel(x, y, drawCol);
                 } else {
-                    const half = Math.floor(bsize / 2);
-                    dCtx.fillStyle = currentColor;
-                    dCtx.fillRect(x - half, y - half, bsize, bsize);
+                    const half = Math.floor(size / 2);
+                    dCtx.fillStyle = drawCol;
+                    dCtx.fillRect(x - half, y - half, size, size);
                 }
             }
 
             if (document.getElementById('chkRealtime').checked) {
-                sendLivePixel(x, y, (currentTool === 'eraser') ? '#000000' : currentColor);
+                if (size === 1) {
+                    sendLivePixel(x, y, drawCol);
+                } else {
+                    scheduleLiveCanvasSync();
+                }
             }
         }
 
@@ -1593,7 +1642,6 @@
 
         // Flood Fill algorithm
         function floodFill(startX, startY, fillColor) {
-            saveCanvasState();
             const imgData = dCtx.getImageData(0, 0, MATRIX_WIDTH, MATRIX_HEIGHT);
             const data = imgData.data;
             const targetOffset = (startY * MATRIX_WIDTH + startX) * 4;
@@ -1601,7 +1649,11 @@
 
             // Convert hex to rgb
             const rgb = hexToRgb(fillColor);
-            if (tr === rgb.r && tg === rgb.g && tb === rgb.b) return;
+            if (tr === rgb.r && tg === rgb.g && tb === rgb.b) {
+                undoStack.pop();
+                updateUndoRedoUI();
+                return;
+            }
 
             const queue = [[startX, startY]];
             while (queue.length > 0) {
@@ -2017,7 +2069,12 @@
 
         [textInput, fontSizeSelect, textAlignSelect, textVAlignSelect, lineSpacingSelect, chkAutoWrap, chkRussianHyphen, textColorInput, bgColorInput].forEach(el => {
             el.addEventListener('input', updateTextPreview);
-            el.addEventListener('change', updateTextPreview);
+            el.addEventListener('change', () => {
+                const m = computeTextMetrics(textInput.value);
+                if (!m.isOverflow) lastValidText = textInput.value;
+                updateTextPreview();
+                if (m.isOverflow) document.getElementById('textOverflowAlert').style.display = 'block';
+            });
         });
 
         document.getElementById('btnSendText').addEventListener('click', () => {
@@ -2419,21 +2476,21 @@
             }
         }
 
-        // Hook up Save buttons in each mode
+        // Hook up Save buttons in each mode (WebSocket TCP preserves strict 0x05 -> 0x03 order)
         document.getElementById('btnSaveDraw').addEventListener('click', () => {
             sendFullCanvas();
-            setTimeout(() => { requestSaveToFlash('draw'); }, 80);
+            requestSaveToFlash('draw');
         });
 
         document.getElementById('btnSaveText').addEventListener('click', () => {
             const imgData = tCtx.getImageData(0, 0, MATRIX_WIDTH, MATRIX_HEIGHT);
             sendBitmapData(imgData.data, "Текст");
-            setTimeout(() => { requestSaveToFlash('text'); }, 80);
+            requestSaveToFlash('text');
         });
 
         document.getElementById('btnSaveImage').addEventListener('click', () => {
             sendImageFrame();
-            setTimeout(() => { requestSaveToFlash('image'); }, 80);
+            requestSaveToFlash('image');
         });
 
         // Save & Restore Text State
@@ -2476,31 +2533,60 @@
             localStorage.setItem('matrix_img_grain', imgDitherGrain.value);
             localStorage.setItem('matrix_img_bright', imgBrightness.value);
             localStorage.setItem('matrix_img_contrast', imgContrast.value);
+            localStorage.setItem('matrix_img_gamma', imgGamma.value);
+            localStorage.setItem('matrix_img_sharp', imgSharpness.value);
+            localStorage.setItem('matrix_img_black', imgBlackLevel.value);
+            localStorage.setItem('matrix_img_temp', imgColorTemp.value);
+            localStorage.setItem('matrix_img_livesync', imgLiveSync.checked ? '1' : '0');
         }
 
         function restoreImageState() {
             if (localStorage.getItem('matrix_img_fit')) imgFitMode.value = localStorage.getItem('matrix_img_fit');
             if (localStorage.getItem('matrix_img_dither')) imgDitherMode.value = localStorage.getItem('matrix_img_dither');
-            if (localStorage.getItem('matrix_img_sat')) {
+            if (localStorage.getItem('matrix_img_sat') !== null) {
                 imgSaturation.value = localStorage.getItem('matrix_img_sat');
-                document.getElementById('saturationVal').textContent = (imgSaturation.value > 0 ? '+' : '') + imgSaturation.value + '%';
+                const sv = parseInt(imgSaturation.value, 10);
+                document.getElementById('saturationVal').textContent = sv === -100 ? 'Ч/Б' : ((sv >= 0 ? '+' : '') + sv + '%');
             }
-            if (localStorage.getItem('matrix_img_strength')) {
+            if (localStorage.getItem('matrix_img_strength') !== null) {
                 imgDitherStrength.value = localStorage.getItem('matrix_img_strength');
                 document.getElementById('ditherStrengthVal').textContent = imgDitherStrength.value + '%';
             }
-            if (localStorage.getItem('matrix_img_grain')) {
+            if (localStorage.getItem('matrix_img_grain') !== null) {
                 imgDitherGrain.value = localStorage.getItem('matrix_img_grain');
                 document.getElementById('ditherGrainVal').textContent = imgDitherGrain.value + '×' + imgDitherGrain.value + ' px';
             }
-            if (localStorage.getItem('matrix_img_bright')) {
+            if (localStorage.getItem('matrix_img_bright') !== null) {
                 imgBrightness.value = localStorage.getItem('matrix_img_bright');
-                document.getElementById('brightnessVal').textContent = (imgBrightness.value > 0 ? '+' : '') + imgBrightness.value + '%';
+                const bv = parseInt(imgBrightness.value, 10);
+                document.getElementById('brightnessVal').textContent = (bv >= 0 ? '+' : '') + bv + '%';
             }
-            if (localStorage.getItem('matrix_img_contrast')) {
+            if (localStorage.getItem('matrix_img_contrast') !== null) {
                 imgContrast.value = localStorage.getItem('matrix_img_contrast');
-                document.getElementById('contrastVal').textContent = (imgContrast.value > 0 ? '+' : '') + imgContrast.value + '%';
+                const cv = parseInt(imgContrast.value, 10);
+                document.getElementById('contrastVal').textContent = (cv >= 0 ? '+' : '') + cv + '%';
             }
+            if (localStorage.getItem('matrix_img_gamma') !== null) {
+                imgGamma.value = localStorage.getItem('matrix_img_gamma');
+                document.getElementById('gammaVal').textContent = (parseInt(imgGamma.value, 10) / 100.0).toFixed(2);
+            }
+            if (localStorage.getItem('matrix_img_sharp') !== null) {
+                imgSharpness.value = localStorage.getItem('matrix_img_sharp');
+                document.getElementById('sharpnessVal').textContent = imgSharpness.value + '%';
+            }
+            if (localStorage.getItem('matrix_img_black') !== null) {
+                imgBlackLevel.value = localStorage.getItem('matrix_img_black');
+                document.getElementById('blackLevelVal').textContent = imgBlackLevel.value;
+            }
+            if (localStorage.getItem('matrix_img_temp') !== null) {
+                imgColorTemp.value = localStorage.getItem('matrix_img_temp');
+                const ct = parseInt(imgColorTemp.value, 10);
+                document.getElementById('colorTempVal').textContent = ct === 0 ? '0' : (ct > 0 ? `+${ct} Тёпл` : `${ct} Хол`);
+            }
+            if (localStorage.getItem('matrix_img_livesync') !== null) {
+                imgLiveSync.checked = (localStorage.getItem('matrix_img_livesync') === '1');
+            }
+            updateDitherControlsVisibility();
         }
 
         // Restore Drawing State
@@ -2564,7 +2650,6 @@
             screenBrightnessSlider.value = savedScreenBrightness;
             screenBrightnessVal.textContent = savedScreenBrightness + '%';
         }
-
         // ==================== COMMON BINARY FRAME TRANSMISSION ====================
         // Converts RGBA canvas data into optimized 1-byte RGB bitmap stream (16 KB) for instant Wi-Fi transmission
         function sendBitmapData(rgbaData, name) {

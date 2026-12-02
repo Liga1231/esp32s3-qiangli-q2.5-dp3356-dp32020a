@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.MatrixStudio" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:windowBackground">@color/app_background</item>
+        <item name="android:statusBarColor">@color/app_background</item>
+        <item name="android:navigationBarColor">@color/app_background</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:colorPrimary">@color/app_primary</item>
+        <item name="android:colorPrimaryDark">@color/app_background</item>
+        <item name="android:colorAccent">@color/app_primary</item>
+        <item name="android:textColorPrimary">@color/app_text</item>
+        <item name="android:textColorSecondary">@color/app_text_muted</item>
+        <item name="android:textColorHint">@color/app_text_muted</item>
+        <item name="android:colorControlActivated">@color/app_primary</item>
+        <item name="android:colorControlNormal">@color/app_text_muted</item>
+    </style>
+
+    <style name="Text.MatrixStudio" parent="@android:style/Widget.TextView" />
+
+    <style name="Button.MatrixStudio" parent="@android:style/Widget.Button" />
+
+    <style name="Text.MatrixStudio.Display">
+        <item name="android:textSize">@dimen/text_display</item>
+        <item name="android:textColor">@color/app_text</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:letterSpacing">-0.045</item>
+        <item name="android:lineSpacingExtra">4dp</item>
+    </style>
+
+    <style name="Text.MatrixStudio.PageTitle">
+        <item name="android:textSize">@dimen/text_page_title</item>
+        <item name="android:textColor">@color/app_text</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:letterSpacing">-0.04</item>
+        <item name="android:lineSpacingExtra">4dp</item>
+    </style>
+
+    <style name="Text.MatrixStudio.Body">
+        <item name="android:textSize">@dimen/text_body</item>
+        <item name="android:textColor">@color/app_text</item>
+    </style>
+
+    <style name="Text.MatrixStudio.Description">
+        <item name="android:textSize">@dimen/text_description</item>
+        <item name="android:textColor">@color/app_text_muted</item>
+        <item name="android:lineSpacingExtra">3dp</item>
+    </style>
+
+    <style name="Text.MatrixStudio.Meta">
+        <item name="android:textSize">@dimen/text_meta</item>
+        <item name="android:textColor">@color/app_text_muted</item>
+        <item name="android:lineSpacingExtra">2dp</item>
+    </style>
+
+    <style name="Text.MatrixStudio.Mono">
+        <item name="android:fontFamily">monospace</item>
+        <item name="android:textSize">@dimen/text_body</item>
+        <item name="android:textColor">@color/app_text</item>
+        <item name="android:letterSpacing">0.02</item>
+    </style>
+
+    <style name="Button.MatrixStudio.Primary">
+        <item name="android:background">@drawable/bg_button_primary</item>
+        <item name="android:textColor">@color/app_on_primary</item>
+        <item name="android:textSize">@dimen/text_body</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:minHeight">@dimen/button_height</item>
+        <item name="android:paddingStart">20dp</item>
+        <item name="android:paddingEnd">20dp</item>
+        <item name="android:drawablePadding">10dp</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:stateListAnimator">@null</item>
+    </style>
+
+    <style name="Button.MatrixStudio.Secondary" parent="Button.MatrixStudio.Primary">
+        <item name="android:background">@drawable/bg_button_secondary</item>
+        <item name="android:textColor">@color/app_text</item>
+    </style>
+
+    <style name="Button.MatrixStudio.Destructive" parent="Button.MatrixStudio.Primary">
+        <item name="android:background">@drawable/bg_button_destructive</item>
+        <item name="android:textColor">@color/app_on_primary</item>
+    </style>
+
+    <style name="Button.MatrixStudio.IconAction">
+        <item name="android:background">@drawable/bg_icon_action</item>
+        <item name="android:tint">@color/app_text_muted</item>
+        <item name="android:minWidth">@dimen/touch_target</item>
+        <item name="android:minHeight">@dimen/touch_target</item>
+        <item name="android:padding">12dp</item>
+        <item name="android:scaleType">centerInside</item>
+    </style>
+</resources>

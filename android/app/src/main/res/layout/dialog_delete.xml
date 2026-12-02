@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_dialog"
+    android:orientation="vertical"
+    android:padding="24dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal">
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/dialog_delete_title"
+            android:textColor="@color/app_text"
+            android:textSize="@dimen/text_dialog_title"
+            android:textStyle="bold" />
+
+        <ImageView
+            android:id="@+id/delete_dialog_close"
+            android:layout_width="@dimen/touch_target"
+            android:layout_height="@dimen/touch_target"
+            android:background="@drawable/bg_icon_action"
+            android:contentDescription="@string/action_close"
+            android:padding="13dp"
+            android:src="@drawable/ic_close"
+            android:tint="@color/app_text_muted" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/delete_dialog_description"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="3dp"
+        android:textColor="@color/app_text_muted"
+        android:textSize="12sp"
+        android:lineSpacingExtra="5dp" />
+
+    <ImageView
+        android:layout_width="@dimen/dialog_icon"
+        android:layout_height="@dimen/dialog_icon"
+        android:layout_marginTop="16dp"
+        android:layout_marginBottom="4dp"
+        android:background="@drawable/bg_dialog_icon_danger"
+        android:contentDescription="@null"
+        android:padding="13dp"
+        android:src="@drawable/ic_delete"
+        android:tint="@color/app_destructive" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/dialog_delete_note"
+        style="@style/Text.MatrixStudio.Description" />
+
+    <Button
+        android:id="@+id/delete_confirm_button"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="18dp"
+        android:text="@string/action_delete"
+        style="@style/Button.MatrixStudio.Destructive" />
+
+    <Button
+        android:id="@+id/delete_cancel_button"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="@string/action_keep"
+        style="@style/Button.MatrixStudio.Secondary" />
+</LinearLayout>

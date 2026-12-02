@@ -53,3 +53,16 @@ TRIAL*.md
 *.png
 !splash_preview.png
 !docs/panel_preview.jpg
+
+# Android Gradle build artifacts & local SDK path
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+
+# Release staging & binary artifacts (published via GitHub Releases)
+release_assets/
+*.apk
+*.bin
+*.elf
+*.map
