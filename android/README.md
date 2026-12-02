@@ -24,7 +24,7 @@
    * Хранение нескольких матриц локально на телефоне (по умолчанию добавляется `192.168.4.1`).
    * Проверка доступности в реальном времени (`ConnectionProbe`), отчёт диагностики с копированием в буфер и поддержка разрешения `ACCESS_LOCAL_NETWORK` для Android 16–17 (`API 36–37`).
 2. **Локальная библиотека изображений (`LibraryStore` / `MatrixFrameEncoder` / `MatrixWebSocketClient`):**
-   * Импорт PNG, JPG, WebP, GIF и BMP (до 20 МБ) прямо с телефона.
+   * Импорт PNG, JPG, WebP, GIF, BMP и HEIC/HEIF (до 20 МБ) прямо с телефона.
    * Автоматический учёт EXIF-ориентации, аккуратное вписывание на холст $128 \times 128$ с фильтрацией резкости (+30%) и насыщенности (+20%), совпадающей со штатной Web Studio (точные файлы $128 \times 128$ передаются без изменений).
    * Отправка кадра на экран по WebSocket (`0x05`, 49 155 байт) в одно касание с очередью отправки до 12 изображений.
 3. **Настройка домашнего Wi-Fi матрицы (`WifiConfigClient`):**
@@ -64,7 +64,7 @@
    * Stores multiple matrix endpoints locally on the phone (defaults to `192.168.4.1`).
    * Live reachability probe (`ConnectionProbe`), copyable diagnostic report, and `ACCESS_LOCAL_NETWORK` permission support for Android 16–17 (`API 36–37`).
 2. **On-Device Image Library (`LibraryStore` / `MatrixFrameEncoder` / `MatrixWebSocketClient`):**
-   * Imports PNG, JPG, WebP, GIF, and BMP images (up to 20 MB).
+   * Imports PNG, JPG, WebP, GIF, BMP, and HEIC/HEIF images (up to 20 MB).
    * Automatic EXIF orientation, 128×128 aspect-preserving fit with Web Studio-matched sharpness (+30%) and saturation (+20%) enhancement (exact 128×128 images are passed through untouched).
    * 1-tap RGB888 WebSocket (`0x05`, 49,155 bytes) upload with a 12-item send queue.
 3. **Home Wi-Fi Provisioning (`WifiConfigClient`):**

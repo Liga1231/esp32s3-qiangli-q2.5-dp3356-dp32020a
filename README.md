@@ -15,9 +15,9 @@
 </p>
 
 > **Русский & English**  
-> Финальная единая версия проекта для двухкаскадной LED-матрицы **Qiangli Q2.5 Pro (128×128)** на драйверах **DP3356** (14-bit S-PWM) и **DP32020A** под управлением **ESP32-S3 Super Mini**: прошивка с 16-битным движком **LCD_CAM + GDMA (72.16 Гц Pure-Glow 1:1)**, режимом **Boost**, **AP+STA Wi-Fi** и нативным Android-приложением **Matrix Studio v1.7.6**.  
+> Финальная единая версия проекта для двухкаскадной LED-матрицы **Qiangli Q2.5 Pro (128×128)** на драйверах **DP3356** (14-bit S-PWM) и **DP32020A** под управлением **ESP32-S3 Super Mini**: прошивка с 16-битным движком **LCD_CAM + GDMA (72.16 Гц Pure-Glow 1:1)**, полной выходной мощностью **4.6 А**, **AP+STA Wi-Fi** и нативным Android-приложением **Matrix Studio v1.7.6**.  
 >
-> Final unified release for the dual-panel **Qiangli Q2.5 Pro (128×128)** LED matrix driven by **DP3356** (14-bit S-PWM) and **DP32020A** row switches on **ESP32-S3 Super Mini**: **16-bit LCD_CAM + Ping-Pong GDMA (72.16 Hz Pure-Glow 1:1)** firmware, **Boost** mode, **AP+STA Wi-Fi** provisioning, embedded Web Studio, and native Android companion app **Matrix Studio v1.7.6**.
+> Final unified release for the dual-panel **Qiangli Q2.5 Pro (128×128)** LED matrix driven by **DP3356** (14-bit S-PWM) and **DP32020A** row switches on **ESP32-S3 Super Mini**: **16-bit LCD_CAM + Ping-Pong GDMA (72.16 Hz Pure-Glow 1:1)** firmware, full **4.6 A** calibrated output, **AP+STA Wi-Fi** provisioning, embedded Web Studio, and native Android companion app **Matrix Studio v1.7.6**.
 
 ---
 
@@ -112,10 +112,10 @@ esp32s3-qiangli-q2.5-dp3356-dp32020a/
 2. **Режим Pure-Glow 1:1 по умолчанию (`72.16 Гц`, `P = 8`):**
    * На каждый кадр выполняется **1 цикл сдвига данных + 7 чистых проходов Pure-Glow 1:1** (`dwell = 520` тактов, `REG11 = 0x1180`) со строгой блокировкой 1:1 между `OE` и сдвигом строк `DP32020A`.
    * Режим откалиброван с нулевым мерцанием для глаза и камеры; при необходимости в Serial можно переключиться на **76.85 Гц (`2`)** или **101.7 Гц (`1`)**.
-3. **Максимальная оптика DP3356 + Live Яркость + Boost:**
+3. **Максимальная оптика DP3356 (4.6 А) + Live Яркость (5%–100%):**
    * `REG04 = 0x04FF` (окно ШИМ 255), `REG06 = 0x0640` (PLL GCLK $\times 1$), `REG08 = 0x08FF` (200% тока).
-   * Ползунок **«Яркость экрана» (5%–100%)** (WebSocket `0x06`) мгновенно пересчитывает 14-битную таблицу **Gamma 2.4**.
-   * Режим **Boost** (WebSocket `0x07`) и единый 24-битный буфер RGB888 в PSRAM (`49 152` байта).
+   * Ползунок **«Яркость экрана» (5%–100%)** (WebSocket `0x06`) мгновенно пересчитывает 14-битную таблицу **Gamma 2.4**; лишняя кнопка `Boost` убрана из Web UI (полная мощность `scale = 1.00` / ~4.6 А доступна сразу, при необходимости в прошивке сохранён WebSocket `0x07`).
+   * Единый 24-битный буфер RGB888 в PSRAM (`49 152` байта).
 4. **3 режима редактора в Web Studio:**
    * **Рисование:** перо, кисть 1–12 px, ластик, заливка, пипетка, отражение, очистка.
    * **Текст:** автоперенос, выравнивание, обводка, выбор шрифта и цвета.
@@ -267,10 +267,10 @@ See [android/README.md](android/README.md) for full details.
 2. **Pure-Glow 1:1 Default Scan (`72.16 Hz`, `P = 8`):**
    * Executes **1 shift pass + 7 Pure-Glow 1:1 passes** (`dwell = 520` clocks, `REG11 = 0x1180`) with strict 1:1 lock between `OE` and `DP32020A` row stepping.
    * Serial console also supports switching to **76.85 Hz (`2`)** or **101.7 Hz (`1`)** on the fly.
-3. **Peak DP3356 Optical Output + Live Brightness + Boost:**
+3. **Peak DP3356 Optical Output (4.6 A) + Live Brightness (5%–100%):**
    * `REG04 = 0x04FF` (255 PWM window), `REG06 = 0x0640` (GCLK PLL $\times 1$), `REG08 = 0x08FF` (200% analog current DAC).
-   * Global **Screen Brightness (5%–100%)** slider (WebSocket `0x06`) dynamically recomputes the 14-bit **Gamma 2.4** LUT.
-   * Hardware **Boost** toggle (WebSocket `0x07`) and single-source-of-truth 24-bit RGB888 framebuffer in PSRAM.
+   * Global **Screen Brightness (5%–100%)** slider (WebSocket `0x06`) dynamically recomputes the 14-bit **Gamma 2.4** LUT from full `scale = 1.00` (~4.6 A) peak output (the redundant `Boost` button was removed from the Web UI; opcode `0x07` remains in firmware for compatibility).
+   * Single-source-of-truth 24-bit RGB888 framebuffer in PSRAM (`49,152` bytes).
 4. **3 Web Studio Modes:**
    * **Draw:** 1px pen, 1–12 px brush, eraser, flood fill, eyedropper, mirror, clear.
    * **Text:** Word wrap, alignment, outline, font & color controls.
